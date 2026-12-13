@@ -8,7 +8,14 @@ import { SettingsScene } from './SettingsScene';
 import { getCanvasBackground } from './theme';
 
 export function createGame(parent: string): Phaser.Game {
-  const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth && window.innerWidth <= 800;
+  // Портретный layout — только для сенсорных устройств.
+  // Иначе узкое окно браузера на большом мониторе ошибочно считалось телефоном.
+  const coarsePointer =
+    typeof window !== 'undefined' &&
+    (navigator.maxTouchPoints > 0 ||
+      window.matchMedia?.('(pointer: coarse)').matches === true);
+  const portrait =
+    coarsePointer && window.innerHeight > window.innerWidth;
   const width = portrait ? 540 : 960;
   const height = portrait ? 960 : 640;
 
