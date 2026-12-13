@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOMB_RADIUS, BASE_Y, MAX_LIVES, START_LIVES } from './gameConfig';
+import { BOMB_RADIUS, BASE_DANGER_DISTANCE, BASE_Y, MAX_LIVES, START_LIVES } from './gameConfig';
 import {
   attachShield,
   createMonster,
@@ -70,6 +70,7 @@ export class GameScene extends Phaser.Scene {
   private waveRunner = new WaveRunner();
   private kills = 0;
   private trapsTriggered = 0;
+  private baseDangerActive = false;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -101,6 +102,7 @@ export class GameScene extends Phaser.Scene {
     this.scoreKeeper.reset();
     this.kills = 0;
     this.trapsTriggered = 0;
+    this.baseDangerActive = false;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -273,6 +275,18 @@ export class GameScene extends Phaser.Scene {
       if (m.y >= BASE_Y) reached.push(m);
     }
     for (const m of reached) this.monsterReachedBase(m);
+    this.updateBaseDanger();
+  }
+
+  private updateBaseDanger(): void {
+    const danger = this.monsters.some(
+      (monster) => !monster.isTrap && monster.y >= BASE_Y - BASE_DANGER_DISTANCE,
+    );
+    if (danger === this.baseDangerActive) return;
+
+    this.baseDangerActive = danger;
+    this.feedback.setBaseDanger(danger);
+    if (danger) playTrapWarning();
   }
 
   /**
@@ -426,6 +440,8 @@ export class GameScene extends Phaser.Scene {
   private startWave(wave: number): void {
     this.waveRunner.start(wave);
     this.typing.clear();
+    this.baseDangerActive = false;
+    this.feedback.setBaseDanger(false);
     this.hud.update(this.takeSnapshot());
     this.feedback.waveBanner(`Волна ${wave}`);
     playWaveStart();

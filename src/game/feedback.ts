@@ -2,6 +2,7 @@
  * Кратковременная обратная связь: всплывающие очки, баннер волны, вспышки камеры.
  */
 import Phaser from 'phaser';
+import { BASE_Y } from './gameConfig';
 import { TEXT_COLORS, uiText } from './theme';
 
 const FLOATING_DEPTH = 30;
@@ -15,9 +16,43 @@ const BANNER_DELAY = 600;
 
 export class Feedback {
   private scene: Phaser.Scene;
+  private baseWarning: Phaser.GameObjects.Text | null = null;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+  }
+
+  /** Постоянное предупреждение, пока монстр находится рядом с базой. */
+  setBaseDanger(active: boolean): void {
+    if (active === (this.baseWarning !== null)) return;
+
+    if (!active) {
+      if (this.baseWarning) {
+        this.scene.tweens.killTweensOf(this.baseWarning);
+        this.baseWarning.destroy();
+        this.baseWarning = null;
+      }
+      return;
+    }
+
+    const { width } = this.scene.scale;
+    this.baseWarning = this.scene.add
+      .text(
+        width / 2,
+        BASE_Y - 90,
+        '⚠️ База под угрозой',
+        uiText('24px', TEXT_COLORS.danger, true),
+      )
+      .setOrigin(0.5)
+      .setDepth(20);
+
+    this.scene.tweens.add({
+      targets: this.baseWarning,
+      alpha: 0.35,
+      duration: 420,
+      yoyo: true,
+      repeat: -1,
+    });
   }
 
   /** Надпись, которая всплывает вверх и гаснет (очки, потери жизни). */

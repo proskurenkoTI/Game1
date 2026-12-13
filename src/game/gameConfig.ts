@@ -16,6 +16,8 @@ export const BOMB_RADIUS = 240;
 
 export const MONSTER_SPAWN_Y = 100;
 export const BASE_Y = 520; // монстр дошёл до базы
+/** За сколько пикселей до базы включается предупреждение. */
+export const BASE_DANGER_DISTANCE = 120;
 export const SPAWN_COOLDOWN_MS = 900;
 export const FIRST_SPAWN_DELAY_MS = 600;
 
