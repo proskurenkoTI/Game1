@@ -28,7 +28,7 @@ export interface EndScreenData {
 }
 
 const RESTART_LABEL = 'Ещё';
-const HOME_LABEL = '🏠 Домой';
+const HOME_LABEL = 'Домой';
 const BUTTON_WIDTH = 200;
 const BUTTON_HEIGHT = 56;
 const BUTTON_GAP = 24;
@@ -98,7 +98,7 @@ export class EndScreen {
       .text(
         width / 2,
         centerY + 146,
-        `Цель дня: ${data.dailyGoal}${data.dailyCompleted ? ' ✅' : ''}`,
+        `Цель дня: ${data.dailyGoal}${data.dailyCompleted ? ' ✓' : ''}`,
         uiText('16px', data.dailyCompleted ? TEXT_COLORS.success : TEXT_COLORS.hint),
       )
       .setOrigin(0.5);

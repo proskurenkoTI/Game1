@@ -23,22 +23,22 @@ export interface DefenseBonus {
 const DEFINITIONS: Omit<DefenseBonus, 'level'>[] = [
   {
     kind: 'chain',
-    title: '⚡ Цепная реакция',
+    title: 'Цепная реакция',
     description: 'Убирает буквы у ближайшей цели',
   },
   {
     kind: 'engineer',
-    title: '🛠️ Инженер базы',
+    title: 'Инженер базы',
     description: 'Больше щитов и их обновление',
   },
   {
     kind: 'bombardier',
-    title: '💣 Бомбардир',
+    title: 'Бомбардир',
     description: 'Сильнее радиус взрыва бомб',
   },
   {
     kind: 'comboMaster',
-    title: '🔥 Комбо-мастер',
+    title: 'Комбо-мастер',
     description: 'Больше награда и лечение за серию',
   },
 ];

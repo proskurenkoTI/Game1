@@ -43,7 +43,7 @@ export interface AlphabetSceneData {
 const HUD_DEPTH = 5;
 const SIDE_MARGIN = 24;
 
-const HOME_LABEL = '🏠';
+const HOME_LABEL = '←';
 const HOME_BUTTON_SIZE = 48;
 const HOME_CENTER = SIDE_MARGIN + HOME_BUTTON_SIZE / 2;
 

@@ -15,22 +15,22 @@ export interface WaveEvent {
 const EVENTS: WaveEvent[] = [
   {
     kind: 'fog',
-    title: '🌀 Туман',
+    title: 'Туман',
     description: 'Чаще появляются призраки',
   },
   {
     kind: 'siege',
-    title: '🌊 Осада',
+    title: 'Осада',
     description: 'Монстры приходят парами',
   },
   {
     kind: 'silence',
-    title: '🔇 Тишина',
+    title: 'Тишина',
     description: 'Обманок нет, но поле плотнее',
   },
   {
     kind: 'rush',
-    title: '💨 Рывок',
+    title: 'Рывок',
     description: 'Монстры падают быстрее',
   },
 ];

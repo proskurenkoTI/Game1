@@ -51,7 +51,7 @@ const SUBTITLE_Y = 134;
 /** Вертикальный центр сетки: подзаголовок сверху, немного воздуха снизу. */
 const GRID_CENTER_Y = 400;
 
-const HOME_LABEL = '🏠';
+const HOME_LABEL = '←';
 const BUTTON_SIZE = 48;
 const MARGIN = 24;
 
@@ -62,7 +62,7 @@ const LAYOUT_LABELS: Record<KeyboardLayout, string> = {
   en: '← RU',
 };
 
-const LOCKED_LABEL = '🔒';
+const LOCKED_LABEL = '·';
 const DONE_MARK = '✓';
 
 export class AlphabetLevelsScene extends Phaser.Scene {

@@ -40,8 +40,6 @@ export const BASE_DANGER_DISTANCE = 120;
 export const SPAWN_COOLDOWN_MS = 900;
 export const FIRST_SPAWN_DELAY_MS = 600;
 
-export const MONSTER_EMOJIS = ['👾', '🧟', '👻', '🦇', '👽', '💀', '🕷️', '🐍', '🐙'];
-
 export interface WaveConfig {
   /** Номер волны — нужен, чтобы понимать, какие типы монстров уже открыты. */
   wave: number;

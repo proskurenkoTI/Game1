@@ -15,8 +15,8 @@ const DEFENSE_DESCRIPTION = 'Волны, боссы, события и прок�
 const ALPHABET_TITLE = 'Азбука';
 const ALPHABET_DESCRIPTION = '50 уровней слепой печати';
 
-const RECORDS_LABEL = '🏆 Рекорды';
-const SETTINGS_LABEL = '⚙️ Настройки';
+const RECORDS_LABEL = 'Рекорды';
+const SETTINGS_LABEL = 'Настройки';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -60,7 +60,7 @@ export class MenuScene extends Phaser.Scene {
       firstCardY,
       cardWidth,
       cardHeight,
-      '🏰',
+      '01',
       DEFENSE_TITLE,
       DEFENSE_DESCRIPTION,
       SHAPE_COLORS.buttonBorder,
@@ -72,7 +72,7 @@ export class MenuScene extends Phaser.Scene {
       portrait ? firstCardY + cardHeight + cardGap : firstCardY,
       cardWidth,
       cardHeight,
-      '🔤',
+      '02',
       ALPHABET_TITLE,
       ALPHABET_DESCRIPTION,
       SHAPE_COLORS.accentAlt,

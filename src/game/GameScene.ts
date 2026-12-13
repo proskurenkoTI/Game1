@@ -383,7 +383,7 @@ export class GameScene extends Phaser.Scene {
 
     if (monster.kind === 'boss') {
       this.bossSpawned = true;
-      this.feedback.waveBanner('👹 БОСС!');
+      this.feedback.waveBanner('БОСС!');
       this.cameras.main.flash(180, 120, 30, 30);
       playTrapWarning();
     } else if (monster.isTrap) {
@@ -494,7 +494,7 @@ export class GameScene extends Phaser.Scene {
     this.feedback.floatingText(
       target.x,
       target.y,
-      `⚡ −${removeCount}`,
+      `Цепь: −${removeCount}`,
       TEXT_COLORS.accent,
     );
 
@@ -608,7 +608,7 @@ export class GameScene extends Phaser.Scene {
     this.typing.clear();
     this.feedback.shieldFlash();
     playShieldBlock();
-    this.feedback.floatingText(monster.x, monster.y, '🛡️ Щит держит!', TEXT_COLORS.accent);
+    this.feedback.floatingText(monster.x, monster.y, 'Щит держит!', TEXT_COLORS.accent);
   }
 
   private triggerTrap(monster: Monster): void {
@@ -650,7 +650,7 @@ export class GameScene extends Phaser.Scene {
       this.scoreKeeper.breakCombo();
       this.feedback.shieldFlash();
       playShieldBlock();
-      this.feedback.floatingText(monster.x, this.baseY - 20, '🛡️ Щит базы выдержал', TEXT_COLORS.accent);
+      this.feedback.floatingText(monster.x, this.baseY - 20, 'Щит базы выдержал', TEXT_COLORS.accent);
       this.removeMonster(monster);
       return;
     }
@@ -779,7 +779,7 @@ export class GameScene extends Phaser.Scene {
         this.feedback.floatingText(
           centerX,
           this.baseY - 100,
-          `⚡ Цепная реакция: ур. ${level}`,
+          `Цепная реакция: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;
@@ -788,7 +788,7 @@ export class GameScene extends Phaser.Scene {
         this.feedback.floatingText(
           centerX,
           this.baseY - 100,
-          `🛠️ Инженер базы: ур. ${level}`,
+          `Инженер базы: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;
@@ -796,7 +796,7 @@ export class GameScene extends Phaser.Scene {
         this.feedback.floatingText(
           centerX,
           this.baseY - 100,
-          `💣 Бомбардир: ур. ${level}`,
+          `Бомбардир: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;
@@ -805,7 +805,7 @@ export class GameScene extends Phaser.Scene {
         this.feedback.floatingText(
           centerX,
           this.baseY - 100,
-          `🔥 Комбо-мастер: ур. ${level}`,
+          `Комбо-мастер: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;

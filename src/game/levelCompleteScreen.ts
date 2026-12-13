@@ -29,7 +29,7 @@ const HOME_WIDTH = 200;
 
 const NEXT_LABEL = 'Следующий уровень →';
 const REPLAY_LABEL = '↻ Ещё раз';
-const HOME_LABEL = '🏠 Домой';
+const HOME_LABEL = 'Домой';
 
 export class LevelCompleteScreen {
   private container: Phaser.GameObjects.Container;

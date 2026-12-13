@@ -14,7 +14,6 @@
  */
 import Phaser from 'phaser';
 import {
-  MONSTER_EMOJIS,
   MONSTER_SPAWN_Y,
   fallSpeedFor,
   type WaveConfig,
@@ -40,6 +39,65 @@ export type MonsterKind =
   | 'healer'
   | 'boss';
 
+export interface MonsterAvatar {
+  container: Phaser.GameObjects.Container;
+  setKind: (kind: MonsterKind) => void;
+}
+
+const MONSTER_APPEARANCE: Record<MonsterKind, { body: number; border: number }> = {
+  normal: { body: 0x1c4d5c, border: 0x5eb8c9 },
+  trap: { body: 0x6b2430, border: 0xe58a93 },
+  anagram: { body: 0x3e3266, border: 0x9b8be0 },
+  composite: { body: 0x5a441c, border: 0xd6b25e },
+  jumper: { body: 0x2e4a2b, border: 0x8fbc6a },
+  ghost: { body: 0x3a4658, border: 0xaebbd0 },
+  bomb: { body: 0x31343b, border: 0xd49a3a },
+  shield: { body: 0x1c3552, border: 0x7cc7df },
+  healer: { body: 0x52253a, border: 0xd98aa8 },
+  boss: { body: 0x4a1b25, border: 0xc9794f },
+};
+
+/** Рисует монстра из простых фигур — без эмодзи и внешних ассетов. */
+function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKind): MonsterAvatar {
+  const container = scene.add.container(0, 0);
+  const body = scene.add.circle(0, 0, 22, 0x1c4d5c, 1).setStrokeStyle(2, 0x5eb8c9);
+  const earLeft = scene.add.circle(-15, -18, 6, 0x4a1b25, 1).setStrokeStyle(2, 0xc9794f);
+  const earRight = scene.add.circle(15, -18, 6, 0x4a1b25, 1).setStrokeStyle(2, 0xc9794f);
+  const eyeLeft = scene.add.circle(-7, -5, 4, 0xe6edf7, 1);
+  const eyeRight = scene.add.circle(7, -5, 4, 0xe6edf7, 1);
+  const pupilLeft = scene.add.circle(-7, -5, 2, 0x05080f, 1);
+  const pupilRight = scene.add.circle(7, -5, 2, 0x05080f, 1);
+  const mouth = scene.add.rectangle(0, 9, 10, 2, 0x05080f, 0.8);
+
+  container.add([
+    earLeft,
+    earRight,
+    body,
+    eyeLeft,
+    eyeRight,
+    pupilLeft,
+    pupilRight,
+    mouth,
+  ]);
+
+  const setKind = (kind: MonsterKind): void => {
+    const appearance = MONSTER_APPEARANCE[kind];
+    body.setFillStyle(appearance.body, 1);
+    body.setStrokeStyle(2, appearance.border);
+    earLeft.setFillStyle(appearance.body, 1);
+    earRight.setFillStyle(appearance.body, 1);
+    earLeft.setStrokeStyle(2, appearance.border);
+    earRight.setStrokeStyle(2, appearance.border);
+    const boss = kind === 'boss';
+    earLeft.setVisible(boss);
+    earRight.setVisible(boss);
+    container.setScale(boss ? 1.3 : 1);
+  };
+
+  setKind(initialKind);
+  return { container, setKind };
+}
+
 export interface Monster {
   kind: MonsterKind;
   /** Что нужно напечатать. Для анаграммы — слово задом наперёд. */
@@ -51,7 +109,7 @@ export interface Monster {
   y: number;
   speed: number;
   container: Phaser.GameObjects.Container;
-  emoji: Phaser.GameObjects.Text;
+  avatar: MonsterAvatar;
   wordText: Phaser.GameObjects.Text;
   /** Значок «меня прикрывает щит», скрыт, пока щит жив. */
   shieldBadge: Phaser.GameObjects.Text;
@@ -75,18 +133,6 @@ export interface Monster {
   bossHpBar: Phaser.GameObjects.Rectangle | null;
 }
 
-/** Иконка типа: игрок должен одним взглядом понимать, с чем имеет дело. */
-const KIND_EMOJI: Partial<Record<MonsterKind, string>> = {
-  anagram: '🔀',
-  composite: '🎯',
-  jumper: '🦘',
-  ghost: '👻',
-  bomb: '💣',
-  shield: '🛡️',
-  healer: '💖',
-  boss: '👹',
-};
-
 /** Частые особые монстры: анаграмма, два слова, прыгун, призрак, щит. */
 const COMMON_POOL: { kind: MonsterKind; fromWave: number }[] = [
   { kind: 'jumper', fromWave: 2 },
@@ -106,10 +152,6 @@ const GHOST_VISIBLE_MS = 2200;
 const GHOST_HIDDEN_MS = 1100;
 const GHOST_HIDDEN_ALPHA = 0.35;
 const JUMP_INTERVAL_MS = 1400;
-
-function randomMonsterEmoji(): string {
-  return MONSTER_EMOJIS[Math.floor(Math.random() * MONSTER_EMOJIS.length)];
-}
 
 function pickKind(config: WaveConfig): MonsterKind {
   if (Math.random() < config.trapChance) return 'trap';
@@ -216,25 +258,20 @@ export function createMonster(
     (kind === 'boss' ? BOSS_SPEED_FACTOR : 1);
 
   const container = scene.add.container(x, MONSTER_SPAWN_Y);
-  const emoji = scene.add
-    .text(0, 0, KIND_EMOJI[kind] ?? randomMonsterEmoji(), {
-      fontSize: '40px',
-    })
-    .setOrigin(0.5);
+  const avatar = createMonsterAvatar(scene, kind);
   const wordText = scene.add
     .text(0, -44, label, uiText('20px', TEXT_COLORS.onField, true))
     .setOrigin(0.5);
-  // Значок щита висит над прикрытым монстром и виден, только пока щит жив.
+  // Значок «меня прикрывает щит», скрыт, пока щит жив.
   const shieldBadge = scene.add
-    .text(0, 30, '🛡️', { fontSize: '20px' })
+    .text(0, 30, 'S', uiText('12px', TEXT_COLORS.accent, true))
     .setOrigin(0.5)
     .setVisible(false);
-  container.add([emoji, wordText, shieldBadge]);
+  container.add([avatar.container, wordText, shieldBadge]);
 
   let bossHpBar: Phaser.GameObjects.Rectangle | null = null;
   if (kind === 'boss') {
     wordText.setFontSize(24);
-    emoji.setFontSize(56);
 
     const barBack = scene.add
       .rectangle(0, -70, 96, 8, SHAPE_COLORS.line)
@@ -252,7 +289,6 @@ export function createMonster(
   if (kind === 'trap') {
     wordText.setFontStyle('bold italic');
     wordText.setColor(TEXT_COLORS.trap);
-    emoji.setTint(SHAPE_COLORS.trapTint);
     scene.tweens.add({
       targets: wordText,
       alpha: 0.3,
@@ -279,7 +315,7 @@ export function createMonster(
     y: MONSTER_SPAWN_Y,
     speed,
     container,
-    emoji,
+    avatar,
     wordText,
     shieldBadge,
     firstTypedAt: null,
@@ -367,7 +403,7 @@ export function isShielded(monster: Monster): boolean {
  */
 export function demoteShield(monster: Monster): void {
   monster.kind = 'normal';
-  monster.emoji.setText(randomMonsterEmoji());
+  monster.avatar.setKind('normal');
   monster.shieldBadge.setVisible(false);
 }
 

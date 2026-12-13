@@ -36,8 +36,8 @@ export interface HudOptions {
 const PAUSE_HINT = 'Esc — пауза';
 // Оба символа обязаны быть цветными emoji одинаковой ширины: без U+FE0F
 // полное сердце рисуется узким текстовым глифом и в ряду появляется щель.
-const HEART_FULL = '❤\uFE0F';
-const HEART_LOST = '🖤';
+const HEART_FULL = '♥';
+const HEART_LOST = '♡';
 
 const HUD_DEPTH = 5;
 
@@ -49,18 +49,18 @@ const ABILITY_GAP = 8;
 const ABILITY_Y = 24;
 
 const ABILITY_SLOTS: { kind: DefenseBonusKind; icon: string }[] = [
-  { kind: 'chain', icon: '⚡' },
-  { kind: 'engineer', icon: '🛠️' },
-  { kind: 'bombardier', icon: '💣' },
-  { kind: 'comboMaster', icon: '🔥' },
+  { kind: 'chain', icon: 'ЦР' },
+  { kind: 'engineer', icon: 'ИН' },
+  { kind: 'bombardier', icon: 'БМ' },
+  { kind: 'comboMaster', icon: 'КМ' },
 ];
 
 const BUTTON_SIZE = 48;
 const BUTTON_Y = 44;
 const BUTTON_GAP = 12;
 
-const HOME_LABEL = '🏠';
-const PAUSE_LABEL = '❙❙';
+const HOME_LABEL = '⌂';
+const PAUSE_LABEL = 'II';
 
 export class Hud {
   private waveText!: Phaser.GameObjects.Text;
@@ -129,7 +129,7 @@ export class Hud {
       .rectangle(width - 12, 10, 228, 250, SHAPE_COLORS.panel, 0.55)
       .setOrigin(1, 0)
       .setStrokeStyle(1, SHAPE_COLORS.line)
-      .setDepth(HUD_DEPTH - 1);
+      .setDepth(-1);
 
     this.waveText = scene.add
       .text(rightX, RIGHT_TEXT_Y[0], 'Волна 1', uiText('24px', TEXT_COLORS.primary, true))
@@ -203,7 +203,7 @@ export class Hud {
 
     // Активные бонусы.
     const bonuses: string[] = [];
-    if (snapshot.baseShield > 0) bonuses.push(`🛡️ ${snapshot.baseShield}`);
+    if (snapshot.baseShield > 0) bonuses.push(`Щит ${snapshot.baseShield}`);
     if (Math.abs(snapshot.scoreMultiplier - 1) > 0.001) {
       bonuses.push(`×${snapshot.scoreMultiplier.toFixed(1)} очков`);
     }

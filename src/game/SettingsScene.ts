@@ -67,11 +67,11 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private soundLabel(): string {
-    return isSoundEnabled() ? '🔊 Звук: включён' : '🔇 Звук: выключен';
+    return isSoundEnabled() ? 'Звук: включён' : 'Звук: выключен';
   }
 
   private themeLabel(): string {
-    return getTheme() === 'dark' ? '🌙 Тема: тёмная' : '☀️ Тема: светлая';
+    return getTheme() === 'dark' ? 'Тема: тёмная' : 'Тема: светлая';
   }
 
   /** scene.restart() ставится в очередь менеджера сцен, поэтому из pointerdown безопасен. */

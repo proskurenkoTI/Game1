@@ -15,7 +15,7 @@ import { SHAPE_COLORS, TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton } from './uiButton';
 
 const TITLE = 'Рекорды обороны';
-const HOME_LABEL = '🏠 В меню';
+const HOME_LABEL = '← В меню';
 const TITLE_Y = 48;
 const STATS_Y = 112;
 const ACHIEVEMENTS_TITLE_Y = 214;
@@ -67,7 +67,7 @@ export class RecordsScene extends Phaser.Scene {
       .text(
         centerX,
         STATS_Y + 64,
-        `Цель дня: ${daily.title}${dailyDone ? ' ✅' : ''}`,
+        `Цель дня: ${daily.title}${dailyDone ? ' ✓' : ''}`,
         uiText('16px', dailyDone ? TEXT_COLORS.success : TEXT_COLORS.hint),
       )
       .setOrigin(0.5);
@@ -77,7 +77,7 @@ export class RecordsScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     DEFENSE_ACHIEVEMENTS.forEach((achievement, index) => {
-      const mark = isDefenseAchievementUnlocked(achievement.id) ? '✅' : '⬜';
+      const mark = isDefenseAchievementUnlocked(achievement.id) ? '✓' : '·';
       this.add
         .text(
           centerX,

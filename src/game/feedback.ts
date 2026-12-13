@@ -39,7 +39,7 @@ export class Feedback {
       .text(
         width / 2,
         height - 210,
-        '⚠️ База под угрозой',
+        'База под угрозой',
         uiText('24px', TEXT_COLORS.danger, true),
       )
       .setOrigin(0.5)
@@ -192,7 +192,7 @@ export class Feedback {
   shieldRefresh(): void {
     const { width } = this.scene.scale;
     const label = this.scene.add
-      .text(width / 2, 250, '🛡️ Щиты базы восстановлены', uiText('20px', TEXT_COLORS.accent, true))
+      .text(width / 2, 250, 'Щиты базы восстановлены', uiText('20px', TEXT_COLORS.accent, true))
       .setOrigin(0.5)
       .setDepth(FLOATING_DEPTH);
 
