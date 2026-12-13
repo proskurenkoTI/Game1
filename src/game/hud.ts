@@ -3,7 +3,7 @@
  * Модуль только рисует состояние — ничего о нём не решает.
  */
 import Phaser from 'phaser';
-import { HEAL_STREAK, MAX_LIVES, START_LIVES } from './gameConfig';
+import { MAX_LIVES, START_LIVES } from './gameConfig';
 import { INPUT_LINE_Y } from './typingInput';
 import { TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
@@ -15,17 +15,18 @@ export interface HudSnapshot {
   maxLives: number;
   /** Текущая серия без ошибок — из неё растёт лечение. */
   combo: number;
+  /** Порог серии для лечения. */
+  healStreak: number;
   score: number;
   /** Сколько зарядов щита базы осталось. */
   baseShield: number;
   /** Множитель очков от бонусов. */
   scoreMultiplier: number;
-  /** Множитель скорости от бонусов: меньше 1 — замедление, больше 1 — риск. */
-  speedMultiplier: number;
   /** Активное событие волны, если есть. */
   event: string;
   freezeCharges: number;
-  secondWindCharges: number;
+  /** Компактная строка уровней способностей. */
+  abilities: string;
 }
 
 export interface HudOptions {
@@ -43,7 +44,7 @@ const HEART_LOST = '🖤';
 const HUD_DEPTH = 5;
 
 const SIDE_MARGIN = 24;
-const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220]; // волна, осталось, жизни, серия, счёт, бонусы, событие
+const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220, 252]; // волна, осталось, жизни, серия, счёт, бонусы, событие, способности
 
 const BUTTON_SIZE = 48;
 const BUTTON_Y = 44;
@@ -61,6 +62,7 @@ export class Hud {
   private scoreText!: Phaser.GameObjects.Text;
   private bonusText!: Phaser.GameObjects.Text;
   private eventText!: Phaser.GameObjects.Text;
+  private abilitiesText!: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene, options: HudOptions) {
     const { width } = scene.scale;
@@ -134,6 +136,11 @@ export class Hud {
       .setOrigin(1, 0)
       .setDepth(HUD_DEPTH);
 
+    this.abilitiesText = scene.add
+      .text(rightX, RIGHT_TEXT_Y[7], '', uiText('16px', TEXT_COLORS.accent, true))
+      .setOrigin(1, 0)
+      .setDepth(HUD_DEPTH);
+
     // ── Подсказки ───────────────────────────────────────────────────
     // Правила игры показывает стартовый экран инструкции, поэтому
     // верхняя часть поля остаётся свободной.
@@ -156,7 +163,7 @@ export class Hud {
 
     // Серия до следующего лечения.
     this.comboText.setText(
-      snapshot.combo > 0 ? `Серия: ${snapshot.combo}/${HEAL_STREAK}` : '',
+      snapshot.combo > 0 ? `Серия: ${snapshot.combo}/${snapshot.healStreak}` : '',
     );
 
     // Активные бонусы.
@@ -165,14 +172,9 @@ export class Hud {
     if (Math.abs(snapshot.scoreMultiplier - 1) > 0.001) {
       bonuses.push(`×${snapshot.scoreMultiplier.toFixed(1)} очков`);
     }
-    if (snapshot.speedMultiplier < 0.999) {
-      bonuses.push(`🐢 ×${snapshot.speedMultiplier.toFixed(1)}`);
-    } else if (snapshot.speedMultiplier > 1.001) {
-      bonuses.push(`🔥 ×${snapshot.speedMultiplier.toFixed(1)}`);
-    }
     if (snapshot.freezeCharges > 0) bonuses.push(`❄️ ${snapshot.freezeCharges}`);
-    if (snapshot.secondWindCharges > 0) bonuses.push(`🕯️ ${snapshot.secondWindCharges}`);
     this.bonusText.setText(bonuses.join('  ·  '));
     this.eventText.setText(snapshot.event);
+    this.abilitiesText.setText(snapshot.abilities);
   }
 }

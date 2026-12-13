@@ -27,6 +27,13 @@ export class ScoreKeeper {
   scoreMultiplier = 1;
   /** Максимальная серия за партию — для итогового экрана. */
   bestCombo = 0;
+  /** Уровень «Комбо-мастера»: сильнее бонус и ниже порог лечения. */
+  comboMasterLevel = 0;
+
+  /** Серия, после которой возвращается жизнь. */
+  get healStreak(): number {
+    return Math.max(3, HEAL_STREAK - Math.floor(this.comboMasterLevel / 2));
+  }
 
   /** Начисляет очки за убитого монстра и продвигает серию. */
   awardWord(now: number, firstTypedAt: number | null, bonusPoints = 0): WordAward {
@@ -43,13 +50,15 @@ export class ScoreKeeper {
     // Бонус за серию выдаём ровно один раз — на третьем слове подряд.
     let comboBonus = 0;
     if (this.combo === COMBO_STREAK) {
-      comboBonus = Math.round(SCORE_COMBO * this.scoreMultiplier);
+      comboBonus = Math.round(
+        (SCORE_COMBO + this.comboMasterLevel * 5) * this.scoreMultiplier,
+      );
       this.score += comboBonus;
     }
 
-    // Пять точных убийств подряд — возвращаем жизнь и обнуляем серию.
+    // Порог лечения снижается с уровнем «Комбо-мастера».
     let lifeBonus = false;
-    if (this.combo >= HEAL_STREAK) {
+    if (this.combo >= this.healStreak) {
       lifeBonus = true;
       this.combo = 0;
     }
@@ -58,8 +67,8 @@ export class ScoreKeeper {
   }
 
   /** Очки за монстра, убитого цепным взрывом бомбы. Комбо не продвигается. */
-  awardChainKill(): WordAward {
-    const points = Math.round(SCORE_WORD * this.scoreMultiplier);
+  awardChainKill(multiplier = 1): WordAward {
+    const points = Math.round(SCORE_WORD * this.scoreMultiplier * multiplier);
     this.score += points;
     return { points, comboBonus: 0, lifeBonus: false };
   }
@@ -73,11 +82,16 @@ export class ScoreKeeper {
     this.scoreMultiplier = Math.max(0.5, value);
   }
 
+  setComboMasterLevel(level: number): void {
+    this.comboMasterLevel = Math.min(5, Math.max(0, level));
+  }
+
   reset(): void {
     this.score = 0;
     this.combo = 0;
     this.scoreMultiplier = 1;
     this.bestCombo = 0;
+    this.comboMasterLevel = 0;
   }
 }
 

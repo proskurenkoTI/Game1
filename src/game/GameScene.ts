@@ -1,21 +1,16 @@
 import Phaser from 'phaser';
 import {
   BOMB_RADIUS,
+  BOMB_RADIUS_PER_LEVEL,
   BASE_DANGER_DISTANCE,
-  BASE_SHIELD_MAX,
   BASE_Y,
   BONUS_INTERVAL_WAVES,
   BOSS_BONUS_SCORE,
   BOSS_EVERY_WAVES,
   BOSS_WAVE_MINIONS,
-  FREEZE_CHARGES_MAX,
+  ENGINEER_SHIELD_MAX,
   FREEZE_DURATION_MS,
   MAX_LIVES,
-  SECOND_WIND_MAX,
-  SCORE_BONUS_STEP,
-  SCORE_MULTIPLIER_MAX,
-  SLOW_BONUS_FACTOR,
-  SLOW_MULTIPLIER_MIN,
   START_LIVES,
 } from './gameConfig';
 import {
@@ -55,7 +50,13 @@ import { TypingInput } from './typingInput';
 import { Feedback } from './feedback';
 import { EndScreen, type EndReason } from './endScreen';
 import { BonusScreen } from './bonusScreen';
-import { pickDefenseBonuses, type DefenseBonus } from './defenseBonuses';
+import {
+  createDefenseBonusLevels,
+  MAX_BONUS_LEVEL,
+  pickDefenseBonuses,
+  type DefenseBonus,
+  type DefenseBonusLevels,
+} from './defenseBonuses';
 import { getWaveEvent, type WaveEvent } from './defenseEvents';
 import { getDailyChallenge, recordDailyRun } from './dailyChallenge';
 import { getNextAchievement, recordDefenseRun } from './defenseStats';
@@ -98,16 +99,14 @@ export class GameScene extends Phaser.Scene {
   private baseDangerActive = false;
   private bonusScreen: BonusScreen | null = null;
   private waitingForBonus = false;
-  private speedMultiplier = 1;
   private baseShieldCharges = 0;
+  private freezeCharges = 0;
+  private bonusLevels: DefenseBonusLevels = createDefenseBonusLevels();
   private bossSpawned = false;
   private bossKills = 0;
   private runStartedAt = 0;
   private waveEvent: WaveEvent | null = null;
   private baseStage: BaseStage | null = null;
-  private freezeCharges = 0;
-  private secondWindCharges = 0;
-  private freezeUntil = 0;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -142,16 +141,14 @@ export class GameScene extends Phaser.Scene {
     this.baseDangerActive = false;
     this.bonusScreen = null;
     this.waitingForBonus = false;
-    this.speedMultiplier = 1;
     this.baseShieldCharges = 0;
+    this.freezeCharges = 0;
+    this.bonusLevels = createDefenseBonusLevels();
     this.bossSpawned = false;
     this.bossKills = 0;
     this.runStartedAt = 0;
     this.waveEvent = null;
     this.baseStage = null;
-    this.freezeCharges = 0;
-    this.secondWindCharges = 0;
-    this.freezeUntil = 0;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -187,7 +184,6 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.gameOver || this.paused || this.waitingForStart || this.waitingForBonus) return;
-    if (this.time.now < this.freezeUntil) return;
     if (this.waveRunner.tick(delta, this.monsters.length, this.spawnPace())) {
       this.spawnMonster();
       if (this.canSpawnExtra() && this.waveEvent?.kind === 'siege' && Math.random() < 0.25) {
@@ -249,19 +245,55 @@ export class GameScene extends Phaser.Scene {
 
   private activateFreeze(): void {
     if (this.paused || this.gameOver || this.waitingForStart || this.waitingForBonus) return;
-    if (this.freezeCharges <= 0 || this.time.now < this.freezeUntil) return;
+    const level = this.bonusLevels.iceHeart;
+    if (level <= 0 || this.freezeCharges <= 0) return;
+
+    const targets = this.monsters
+      .filter((monster) => !monster.isTrap)
+      .sort((a, b) => b.y - a.y);
+    if (targets.length === 0) return;
+
+    // 1 уровень — 20% ближайших к базе, 5 уровень — все.
+    const count = Math.max(1, Math.ceil((targets.length * level) / 5));
+    const frozenUntil = this.time.now + FREEZE_DURATION_MS;
+    for (const monster of targets.slice(0, count)) {
+      monster.frozenUntil = frozenUntil;
+      monster.emoji.setTint(0x7dd3fc);
+    }
 
     this.freezeCharges -= 1;
-    this.freezeUntil = this.time.now + FREEZE_DURATION_MS;
     this.feedback.freezeFlash();
     this.feedback.floatingText(
       this.scale.width / 2,
       220,
-      '❄️ Заморозка!',
+      `❄️ Заморозка ${count}/${targets.length}`,
       TEXT_COLORS.accent,
     );
     playFreeze();
     this.hud.update(this.takeSnapshot());
+  }
+
+  private shieldCapacity(): number {
+    const level = this.bonusLevels.engineer;
+    if (level >= 5) return ENGINEER_SHIELD_MAX;
+    if (level >= 3) return 2;
+    if (level >= 1) return 1;
+    return 0;
+  }
+
+  private refillShields(animate: boolean): void {
+    const capacity = this.shieldCapacity();
+    if (capacity <= 0) return;
+    const gained = capacity - this.baseShieldCharges;
+    this.baseShieldCharges = capacity;
+    if (animate && gained > 0) {
+      this.feedback.shieldRefresh();
+      this.hud.update(this.takeSnapshot());
+    }
+  }
+
+  private bombRadius(): number {
+    return BOMB_RADIUS * (1 + BOMB_RADIUS_PER_LEVEL * this.bonusLevels.bombardier);
   }
 
   private togglePause(): void {
@@ -396,18 +428,23 @@ export class GameScene extends Phaser.Scene {
         demoteShield(monster);
       }
     } else if (monster.kind === 'bomb') {
-      this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
+      this.feedback.bombWarning(monster.x, monster.y, this.bombRadius());
     }
 
-    monster.speed *=
-      this.speedMultiplier * (this.waveEvent?.kind === 'rush' ? 1.1 : 1);
+    monster.speed *= this.waveEvent?.kind === 'rush' ? 1.1 : 1;
     this.monsters.push(monster);
     this.waveRunner.onSpawned();
   }
 
   private stepMonsters(delta: number): void {
+    const now = this.time.now;
     const reached: Monster[] = [];
     for (const m of this.monsters) {
+      if (m.frozenUntil > now) continue;
+      if (m.frozenUntil > 0) {
+        m.frozenUntil = 0;
+        m.emoji.clearTint();
+      }
       stepMonster(m, delta);
       if (m.y >= BASE_Y) reached.push(m);
     }
@@ -432,7 +469,9 @@ export class GameScene extends Phaser.Scene {
    */
   private killMonster(monster: Monster, chained: boolean): void {
     const award = chained
-      ? this.scoreKeeper.awardChainKill()
+      ? this.scoreKeeper.awardChainKill(
+          1 + BOMB_RADIUS_PER_LEVEL * this.bonusLevels.bombardier,
+        )
       : this.scoreKeeper.awardWord(
           this.time.now,
           monster.firstTypedAt,
@@ -452,12 +491,60 @@ export class GameScene extends Phaser.Scene {
     this.showAward(monster, award, chained);
     this.applyKillEffect(monster, award);
     this.kills += 1;
-    if (!chained) this.typing.clear();
+    if (!chained) {
+      this.typing.clear();
+      this.applyChainReaction(monster);
+    }
     this.removeMonster(monster);
 
     if (monster.kind === 'bomb' && !chained) {
       this.detonate(monster);
     }
+  }
+
+  /** Пассивная цепная реакция: срезает буквы у ближайшей цели. */
+  private applyChainReaction(source: Monster): void {
+    const level = this.bonusLevels.chain;
+    if (level <= 0) return;
+
+    const target = this.monsters
+      .filter(
+        (monster) =>
+          monster !== source &&
+          !monster.isTrap &&
+          monster.kind !== 'boss' &&
+          !isShielded(monster),
+      )
+      .sort(
+        (a, b) =>
+          Phaser.Math.Distance.Between(source.x, source.y, a.x, a.y) -
+          Phaser.Math.Distance.Between(source.x, source.y, b.x, b.y),
+      )[0];
+
+    if (!target) return;
+
+    const removeCount = Math.min(level, target.word.length);
+    if (removeCount <= 0) return;
+
+    target.word = target.word.slice(removeCount);
+    target.label =
+      target.kind === 'anagram'
+        ? target.label.slice(0, Math.max(0, target.label.length - removeCount))
+        : target.label.slice(removeCount);
+
+    this.feedback.floatingText(
+      target.x,
+      target.y,
+      `⚡ −${removeCount}`,
+      TEXT_COLORS.accent,
+    );
+
+    if (target.word.length === 0) {
+      this.killMonster(target, true);
+      return;
+    }
+
+    refreshWord(target, this.typing.value);
   }
 
   /**
@@ -496,7 +583,7 @@ export class GameScene extends Phaser.Scene {
   private showAward(monster: Monster, award: WordAward, chained: boolean): void {
     const parts = [`+${award.points}`];
     if (award.comboBonus > 0) parts.push(`комбо +${award.comboBonus}`);
-    if (award.lifeBonus) parts.push('серия 5: +1 жизнь');
+    if (award.lifeBonus) parts.push('серия: +1 жизнь');
 
     this.feedback.floatingText(
       monster.x,
@@ -521,15 +608,16 @@ export class GameScene extends Phaser.Scene {
 
   /** Взрыв бомбы: снимает всех живых целей в радиусе, кроме обманок. */
   private detonate(bomb: Monster): void {
+    const radius = this.bombRadius();
     const caught = this.monsters.filter(
       (m) =>
         !m.isTrap &&
         m.kind !== 'bomb' &&
         m.kind !== 'boss' &&
-        Phaser.Math.Distance.Between(bomb.x, bomb.y, m.x, m.y) <= BOMB_RADIUS,
+        Phaser.Math.Distance.Between(bomb.x, bomb.y, m.x, m.y) <= radius,
     );
 
-    this.feedback.explosion(bomb.x, bomb.y, BOMB_RADIUS);
+    this.feedback.explosion(bomb.x, bomb.y, radius);
     playExplosion();
 
     for (const target of caught) {
@@ -537,25 +625,6 @@ export class GameScene extends Phaser.Scene {
       if (isShielded(target)) continue;
       this.killMonster(target, true);
     }
-  }
-
-  /** Один раз за забег спасает от смертельного удара. */
-  private consumeSecondWind(): boolean {
-    if (this.secondWindCharges <= 0) return false;
-
-    this.secondWindCharges -= 1;
-    this.lives = 1;
-    this.updateBaseVisual();
-    this.feedback.healFlash();
-    this.feedback.floatingText(
-      this.scale.width / 2,
-      BASE_Y - 100,
-      '🕯️ Второй шанс!',
-      TEXT_COLORS.success,
-    );
-    playHeal();
-    this.hud.update(this.takeSnapshot());
-    return true;
   }
 
   /** Возврат жизни: лечебный монстр или серия из 5 точных убийств. */
@@ -594,10 +663,6 @@ export class GameScene extends Phaser.Scene {
     this.updateBaseVisual();
     this.removeMonster(monster);
     if (this.lives <= 0) {
-      if (this.consumeSecondWind()) {
-        this.checkWaveEnd();
-        return;
-      }
       this.endGame('lose');
     }
   }
@@ -640,10 +705,6 @@ export class GameScene extends Phaser.Scene {
     this.removeMonster(monster);
 
     if (this.lives <= 0) {
-      if (this.consumeSecondWind()) {
-        this.checkWaveEnd();
-        return;
-      }
       this.endGame('lose');
     }
   }
@@ -672,6 +733,10 @@ export class GameScene extends Phaser.Scene {
         this.waveRunner.config.maxConcurrent,
         BOSS_WAVE_MINIONS + 1,
       );
+    }
+    this.freezeCharges = this.bonusLevels.iceHeart > 0 ? 1 : 0;
+    if (this.bonusLevels.engineer > 0 && wave % 3 === 0) {
+      this.refillShields(true);
     }
     this.typing.clear();
     this.baseDangerActive = false;
@@ -715,23 +780,27 @@ export class GameScene extends Phaser.Scene {
   // ── Бонусы за волны ───────────────────────────────────────────────
 
   private showBonusChoice(wave: number): void {
+    const options = pickDefenseBonuses(this.bonusLevels);
+    if (options.length === 0) {
+      this.startWave(wave + 1);
+      return;
+    }
+
     this.waitingForBonus = true;
     this.typing.clear();
     this.baseDangerActive = false;
     this.feedback.setBaseDanger(false);
-
-    const options = pickDefenseBonuses(
-      this.lives,
-      this.baseShieldCharges,
-      this.freezeCharges,
-      this.secondWindCharges,
-    );
     this.bonusScreen = new BonusScreen(this, wave, options, (bonus) => this.chooseBonus(bonus));
   }
 
   private chooseBonus(bonus: DefenseBonus): void {
+    const nextLevel = Math.min(
+      this.bonusLevels[bonus.kind] + 1,
+      MAX_BONUS_LEVEL,
+    );
+    this.bonusLevels[bonus.kind] = nextLevel;
     this.closeBonus();
-    this.applyDefenseBonus(bonus);
+    this.applyDefenseBonus(bonus.kind, nextLevel);
     this.startWave(this.waveRunner.wave + 1);
   }
 
@@ -741,61 +810,49 @@ export class GameScene extends Phaser.Scene {
     this.waitingForBonus = false;
   }
 
-  private applyDefenseBonus(bonus: DefenseBonus): void {
-    switch (bonus.kind) {
-      case 'life':
-        this.gainLife();
-        playHeal();
-        break;
-      case 'slow':
-        this.speedMultiplier = Math.max(
-          SLOW_MULTIPLIER_MIN,
-          this.speedMultiplier * SLOW_BONUS_FACTOR,
-        );
+  private applyDefenseBonus(kind: DefenseBonus['kind'], level: number): void {
+    const centerX = this.scale.width / 2;
+    switch (kind) {
+      case 'chain':
         this.feedback.floatingText(
-          this.scale.width / 2,
+          centerX,
           BASE_Y - 100,
-          'Монстры замедлены',
-          TEXT_COLORS.success,
-        );
-        break;
-      case 'shield':
-        this.baseShieldCharges = Math.min(BASE_SHIELD_MAX, this.baseShieldCharges + 1);
-        this.feedback.floatingText(
-          this.scale.width / 2,
-          BASE_Y - 100,
-          'Щит базы заряжен',
-          TEXT_COLORS.accent,
-        );
-        playShieldBlock();
-        break;
-      case 'freeze':
-        this.freezeCharges = Math.min(FREEZE_CHARGES_MAX, this.freezeCharges + 1);
-        this.feedback.floatingText(
-          this.scale.width / 2,
-          BASE_Y - 100,
-          'Заморозка заряжена',
+          `⚡ Цепная реакция: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;
-      case 'secondWind':
-        this.secondWindCharges = Math.min(SECOND_WIND_MAX, this.secondWindCharges + 1);
-        this.feedback.healFlash();
+      case 'iceHeart':
+        this.freezeCharges = 1;
         this.feedback.floatingText(
-          this.scale.width / 2,
+          centerX,
           BASE_Y - 100,
-          'Второй шанс получен',
-          TEXT_COLORS.success,
+          `❄️ Заморозка усилена: ур. ${level}`,
+          TEXT_COLORS.accent,
         );
         break;
-      case 'score':
-        this.scoreKeeper.setScoreMultiplier(
-          Math.min(SCORE_MULTIPLIER_MAX, this.scoreKeeper.scoreMultiplier + SCORE_BONUS_STEP),
-        );
+      case 'engineer':
+        this.refillShields(true);
         this.feedback.floatingText(
-          this.scale.width / 2,
+          centerX,
           BASE_Y - 100,
-          'Очки за слова увеличены',
+          `🛠️ Инженер базы: ур. ${level}`,
+          TEXT_COLORS.accent,
+        );
+        break;
+      case 'bombardier':
+        this.feedback.floatingText(
+          centerX,
+          BASE_Y - 100,
+          `💣 Бомбардир: ур. ${level}`,
+          TEXT_COLORS.accent,
+        );
+        break;
+      case 'comboMaster':
+        this.scoreKeeper.setComboMasterLevel(level);
+        this.feedback.floatingText(
+          centerX,
+          BASE_Y - 100,
+          `🔥 Комбо-мастер: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;
@@ -853,6 +910,21 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.monsters) refreshWord(m, typed);
   }
 
+  /** Компактная строка уровней способностей для HUD. */
+  private abilitySummary(): string {
+    const parts: string[] = [];
+    const add = (icon: string, kind: keyof DefenseBonusLevels) => {
+      const level = this.bonusLevels[kind];
+      if (level > 0) parts.push(`${icon}${level}`);
+    };
+    add('⚡', 'chain');
+    add('❄️', 'iceHeart');
+    add('🛠️', 'engineer');
+    add('💣', 'bombardier');
+    add('🔥', 'comboMaster');
+    return parts.join(' · ');
+  }
+
   private takeSnapshot(): HudSnapshot {
     return {
       wave: this.waveRunner.wave,
@@ -860,13 +932,13 @@ export class GameScene extends Phaser.Scene {
       lives: this.lives,
       maxLives: MAX_LIVES,
       combo: this.scoreKeeper.combo,
+      healStreak: this.scoreKeeper.healStreak,
       score: this.scoreKeeper.score,
       baseShield: this.baseShieldCharges,
       scoreMultiplier: this.scoreKeeper.scoreMultiplier,
-      speedMultiplier: this.speedMultiplier,
       event: this.waveEvent?.title ?? '',
       freezeCharges: this.freezeCharges,
-      secondWindCharges: this.secondWindCharges,
+      abilities: this.abilitySummary(),
     };
   }
 }

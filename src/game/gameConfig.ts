@@ -17,14 +17,9 @@ export const BOMB_RADIUS = 240;
 // ── Бонусы за волны ───────────────────────────────────────────────────
 /** Каждую N-ю волну игрок выбирает одно улучшение. */
 export const BONUS_INTERVAL_WAVES = 2;
-export const BASE_SHIELD_MAX = 2;
-export const SLOW_BONUS_FACTOR = 0.9;
-export const SLOW_MULTIPLIER_MIN = 0.55;
-export const SCORE_BONUS_STEP = 0.2;
-export const SCORE_MULTIPLIER_MAX = 2;
-export const FREEZE_CHARGES_MAX = 3;
+export const ENGINEER_SHIELD_MAX = 3;
 export const FREEZE_DURATION_MS = 3000;
-export const SECOND_WIND_MAX = 1;
+export const BOMB_RADIUS_PER_LEVEL = 0.1;
 
 // ── Мини-боссы ────────────────────────────────────────────────────────
 /** Каждую N-ю волну среди монстров появляется босс. */

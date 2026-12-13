@@ -153,4 +153,22 @@ export class Feedback {
   freezeFlash(): void {
     this.scene.cameras.main.flash(220, 120, 190, 255);
   }
+
+  /** Обновление щитов базы после волны. */
+  shieldRefresh(): void {
+    const { width } = this.scene.scale;
+    const label = this.scene.add
+      .text(width / 2, 250, '🛡️ Щиты базы восстановлены', uiText('20px', TEXT_COLORS.accent, true))
+      .setOrigin(0.5)
+      .setDepth(FLOATING_DEPTH);
+
+    this.scene.tweens.add({
+      targets: label,
+      y: 220,
+      alpha: 0,
+      duration: 900,
+      onComplete: () => label.destroy(),
+    });
+    this.shieldFlash();
+  }
 }

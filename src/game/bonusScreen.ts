@@ -3,7 +3,7 @@
  * не выберет одно из доступных улучшений.
  */
 import Phaser from 'phaser';
-import type { DefenseBonus } from './defenseBonuses';
+import { MAX_BONUS_LEVEL, type DefenseBonus } from './defenseBonuses';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
@@ -45,7 +45,7 @@ export class BonusScreen {
 
     const buttons = options.map((option, index) =>
       createButton(scene, width / 2, startY + index * (BUTTON_HEIGHT + BUTTON_GAP), {
-        label: `${option.title}\n${option.description}`,
+        label: `${option.title} · ур. ${option.level + 1}/${MAX_BONUS_LEVEL}\n${option.description}`,
         width: BUTTON_WIDTH,
         height: BUTTON_HEIGHT,
         fontSize: '17px',

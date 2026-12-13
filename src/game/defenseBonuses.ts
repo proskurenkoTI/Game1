@@ -1,75 +1,72 @@
 /**
- * Бонусы, которые игрок выбирает после каждой второй волны.
- * Только режим «Оборона базы»; «Азбука» этот модуль не использует.
+ * Пять прокачиваемых способностей «Обороны базы».
+ * Каждая выбирается после каждой 2-й волны и улучшается до 5 уровня.
  */
-import {
-  BASE_SHIELD_MAX,
-  FREEZE_CHARGES_MAX,
-  MAX_LIVES,
-  SECOND_WIND_MAX,
-} from './gameConfig';
-
 export type DefenseBonusKind =
-  | 'life'
-  | 'freeze'
-  | 'shield'
-  | 'secondWind'
-  | 'slow'
-  | 'score';
+  | 'chain'
+  | 'iceHeart'
+  | 'engineer'
+  | 'bombardier'
+  | 'comboMaster';
+
+export type DefenseBonusLevels = Record<DefenseBonusKind, number>;
+
+export const MAX_BONUS_LEVEL = 5;
 
 export interface DefenseBonus {
   kind: DefenseBonusKind;
   title: string;
   description: string;
+  /** Текущий уровень до выбора; после выбора станет level + 1. */
+  level: number;
 }
 
-const BONUSES: DefenseBonus[] = [
+const DEFINITIONS: Omit<DefenseBonus, 'level'>[] = [
   {
-    kind: 'life',
-    title: '❤️ +1 жизнь',
-    description: 'Восстановить запас жизней',
+    kind: 'chain',
+    title: '⚡ Цепная реакция',
+    description: 'Убирает буквы у ближайшей цели',
   },
   {
-    kind: 'freeze',
-    title: '❄️ Заморозка',
-    description: '+1 заряд: остановить всех монстров',
+    kind: 'iceHeart',
+    title: '❄️ Ледяное сердце',
+    description: 'Заморозка всё большей доли монстров',
   },
   {
-    kind: 'shield',
-    title: '🛡️ Щит базы',
-    description: '+1 заряд: поглотить прорыв',
+    kind: 'engineer',
+    title: '🛠️ Инженер базы',
+    description: 'Больше щитов и их обновление',
   },
   {
-    kind: 'secondWind',
-    title: '🕯️ Второй шанс',
-    description: 'Один раз пережить смертельный удар',
+    kind: 'bombardier',
+    title: '💣 Бомбардир',
+    description: 'Сильнее радиус взрыва бомб',
   },
   {
-    kind: 'slow',
-    title: '🐢 Замедление',
-    description: 'Монстры падают медленнее',
-  },
-  {
-    kind: 'score',
-    title: '⭐ Усиление очков',
-    description: '+20% очков за слова',
+    kind: 'comboMaster',
+    title: '🔥 Комбо-мастер',
+    description: 'Больше награда и лечение за серию',
   },
 ];
 
-/** Три разных бонуса; недоступные по лимитам убираем. */
-export function pickDefenseBonuses(
-  lives: number,
-  shieldCharges: number,
-  freezeCharges: number,
-  secondWindCharges: number,
-): DefenseBonus[] {
-  const pool = BONUSES.filter((bonus) => {
-    if (bonus.kind === 'life') return lives < MAX_LIVES;
-    if (bonus.kind === 'shield') return shieldCharges < BASE_SHIELD_MAX;
-    if (bonus.kind === 'freeze') return freezeCharges < FREEZE_CHARGES_MAX;
-    if (bonus.kind === 'secondWind') return secondWindCharges < SECOND_WIND_MAX;
-    return true;
-  });
+export function createDefenseBonusLevels(): DefenseBonusLevels {
+  return {
+    chain: 0,
+    iceHeart: 0,
+    engineer: 0,
+    bombardier: 0,
+    comboMaster: 0,
+  };
+}
+
+/** Три доступных улучшения; максимальные уровни в выбор не попадают. */
+export function pickDefenseBonuses(levels: DefenseBonusLevels): DefenseBonus[] {
+  const pool = DEFINITIONS.filter(
+    (definition) => levels[definition.kind] < MAX_BONUS_LEVEL,
+  ).map((definition) => ({
+    ...definition,
+    level: levels[definition.kind],
+  }));
 
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
