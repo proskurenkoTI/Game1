@@ -1,10 +1,21 @@
 /**
- * Бонусы, которые игрок выбирает после каждой третьей волны.
+ * Бонусы, которые игрок выбирает после каждой второй волны.
  * Только режим «Оборона базы»; «Азбука» этот модуль не использует.
  */
-import { BASE_SHIELD_MAX, MAX_LIVES } from './gameConfig';
+import {
+  BASE_SHIELD_MAX,
+  FREEZE_CHARGES_MAX,
+  MAX_LIVES,
+  SECOND_WIND_MAX,
+} from './gameConfig';
 
-export type DefenseBonusKind = 'life' | 'slow' | 'shield' | 'score' | 'risk' | 'fortress';
+export type DefenseBonusKind =
+  | 'life'
+  | 'freeze'
+  | 'shield'
+  | 'secondWind'
+  | 'slow'
+  | 'score';
 
 export interface DefenseBonus {
   kind: DefenseBonusKind;
@@ -19,42 +30,44 @@ const BONUSES: DefenseBonus[] = [
     description: 'Восстановить запас жизней',
   },
   {
-    kind: 'slow',
-    title: '🐢 −10% скорость',
-    description: 'Монстры падают медленнее',
+    kind: 'freeze',
+    title: '❄️ Заморозка',
+    description: '+1 заряд: остановить всех монстров',
   },
   {
     kind: 'shield',
-    title: '🛡️ +1 щит базы',
-    description: 'Поглощает один прорыв монстра',
+    title: '🛡️ Щит базы',
+    description: '+1 заряд: поглотить прорыв',
+  },
+  {
+    kind: 'secondWind',
+    title: '🕯️ Второй шанс',
+    description: 'Один раз пережить смертельный удар',
+  },
+  {
+    kind: 'slow',
+    title: '🐢 Замедление',
+    description: 'Монстры падают медленнее',
   },
   {
     kind: 'score',
-    title: '⭐ +20% очков',
-    description: 'Больше очков за каждое слово',
-  },
-  {
-    kind: 'risk',
-    title: '⚡ Риск',
-    description: '+40% очков, но монстры быстрее',
-  },
-  {
-    kind: 'fortress',
-    title: '🏰 Крепость',
-    description: '+1 щит, но −10% очков',
+    title: '⭐ Усиление очков',
+    description: '+20% очков за слова',
   },
 ];
 
-/** Три разных бонуса; недоступные (максимум жизней/щитов) убираем. */
+/** Три разных бонуса; недоступные по лимитам убираем. */
 export function pickDefenseBonuses(
   lives: number,
   shieldCharges: number,
+  freezeCharges: number,
+  secondWindCharges: number,
 ): DefenseBonus[] {
   const pool = BONUSES.filter((bonus) => {
     if (bonus.kind === 'life') return lives < MAX_LIVES;
-    if (bonus.kind === 'shield' || bonus.kind === 'fortress') {
-      return shieldCharges < BASE_SHIELD_MAX;
-    }
+    if (bonus.kind === 'shield') return shieldCharges < BASE_SHIELD_MAX;
+    if (bonus.kind === 'freeze') return freezeCharges < FREEZE_CHARGES_MAX;
+    if (bonus.kind === 'secondWind') return secondWindCharges < SECOND_WIND_MAX;
     return true;
   });
 

@@ -24,14 +24,17 @@ export interface HudSnapshot {
   speedMultiplier: number;
   /** Активное событие волны, если есть. */
   event: string;
+  freezeCharges: number;
+  secondWindCharges: number;
 }
 
 export interface HudOptions {
   onPause: () => void;
   onHome: () => void;
+  onFreeze: () => void;
 }
 
-const PAUSE_HINT = 'Esc — пауза';
+const PAUSE_HINT = 'Esc — пауза · Tab — заморозка';
 // Оба символа обязаны быть цветными emoji одинаковой ширины: без U+FE0F
 // полное сердце рисуется узким текстовым глифом и в ряду появляется щель.
 const HEART_FULL = '❤\uFE0F';
@@ -48,6 +51,7 @@ const BUTTON_GAP = 12;
 
 const HOME_LABEL = '🏠';
 const PAUSE_LABEL = '❙❙';
+const FREEZE_LABEL = '❄️';
 
 export class Hud {
   private waveText!: Phaser.GameObjects.Text;
@@ -78,6 +82,14 @@ export class Hud {
       width: BUTTON_SIZE,
       height: BUTTON_SIZE,
       onPress: options.onPause,
+    }).setDepth(HUD_DEPTH);
+
+    // Кнопка заморозки — альтернатива клавише Tab.
+    createButton(scene, SIDE_MARGIN + 2 * (BUTTON_SIZE + BUTTON_GAP), BUTTON_Y, {
+      label: FREEZE_LABEL,
+      width: BUTTON_SIZE,
+      height: BUTTON_SIZE,
+      onPress: options.onFreeze,
     }).setDepth(HUD_DEPTH);
 
     // ── Правая сторона: статистика столбцом ─────────────────────────
@@ -158,6 +170,8 @@ export class Hud {
     } else if (snapshot.speedMultiplier > 1.001) {
       bonuses.push(`🔥 ×${snapshot.speedMultiplier.toFixed(1)}`);
     }
+    if (snapshot.freezeCharges > 0) bonuses.push(`❄️ ${snapshot.freezeCharges}`);
+    if (snapshot.secondWindCharges > 0) bonuses.push(`🕯️ ${snapshot.secondWindCharges}`);
     this.bonusText.setText(bonuses.join('  ·  '));
     this.eventText.setText(snapshot.event);
   }

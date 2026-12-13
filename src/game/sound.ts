@@ -150,3 +150,10 @@ export function playShieldBlock(): void {
   playTone(1200, 0.06, 'square', 0.08);
   playTone(1800, 0.04, 'sine', 0.06, 0.03);
 }
+
+/** Заморозка: короткий ледяной перезвон. */
+export function playFreeze(): void {
+  playTone(880, 0.08, 'sine', 0.12);
+  playTone(1320, 0.1, 'sine', 0.1, 0.08);
+  playTone(1760, 0.14, 'sine', 0.08, 0.16);
+}

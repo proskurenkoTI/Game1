@@ -148,4 +148,9 @@ export class Feedback {
   healFlash(): void {
     this.scene.cameras.main.flash(200, 80, 255, 140);
   }
+
+  /** Голубая вспышка — сработала заморозка. */
+  freezeFlash(): void {
+    this.scene.cameras.main.flash(220, 120, 190, 255);
+  }
 }
