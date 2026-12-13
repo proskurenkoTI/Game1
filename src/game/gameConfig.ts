@@ -23,6 +23,12 @@ export const SLOW_MULTIPLIER_MIN = 0.55;
 export const SCORE_BONUS_STEP = 0.2;
 export const SCORE_MULTIPLIER_MAX = 2;
 
+// ── Мини-боссы ────────────────────────────────────────────────────────
+/** Каждую N-ю волну среди монстров появляется босс. */
+export const BOSS_EVERY_WAVES = 5;
+/** Дополнительные очки за убийство босса. */
+export const BOSS_BONUS_SCORE = 50;
+
 export const MONSTER_SPAWN_Y = 100;
 export const BASE_Y = 520; // монстр дошёл до базы
 /** За сколько пикселей до базы включается предупреждение. */

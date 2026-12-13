@@ -34,7 +34,8 @@ export type MonsterKind =
   | 'ghost'
   | 'bomb'
   | 'shield'
-  | 'healer';
+  | 'healer'
+  | 'boss';
 
 export interface Monster {
   kind: MonsterKind;
@@ -74,6 +75,7 @@ const KIND_EMOJI: Partial<Record<MonsterKind, string>> = {
   bomb: '💣',
   shield: '🛡️',
   healer: '💖',
+  boss: '👹',
 };
 
 /** Частые особые монстры: анаграмма, два слова, прыгун, призрак, щит. */
@@ -133,6 +135,12 @@ function makeWord(
   config: WaveConfig,
   blocked: string[],
 ): { word: string; label: string } | null {
+  if (kind === 'boss') {
+    // Босс — длинное слово, на которое нужно больше времени.
+    const word = randomWord(7, 11, blocked);
+    return { word, label: word };
+  }
+
   if (kind === 'composite') {
     // Составную цель собираем из коротких слов, иначе строка не влезет в поле.
     const composite = randomComposite(3, 5, blocked);
@@ -163,10 +171,11 @@ export function createMonster(
   scene: Phaser.Scene,
   config: WaveConfig,
   alive: Monster[],
+  forcedKind?: MonsterKind,
 ): Monster {
   const { width } = scene.scale;
   const blocked = collectBlocked(alive);
-  let kind = pickKind(config);
+  let kind = forcedKind ?? pickKind(config);
 
   let picked = makeWord(kind, config, blocked);
   // Слово подошло не всякому типу — откатываемся к обычному монстру.
@@ -214,6 +223,11 @@ export function createMonster(
 
   if (kind === 'composite') {
     wordText.setFontSize(18);
+  }
+
+  if (kind === 'boss') {
+    wordText.setFontSize(24);
+    emoji.setFontSize(56);
   }
 
   return {

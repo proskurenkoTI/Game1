@@ -29,8 +29,8 @@ export class ScoreKeeper {
   bestCombo = 0;
 
   /** Начисляет очки за убитого монстра и продвигает серию. */
-  awardWord(now: number, firstTypedAt: number | null): WordAward {
-    let basePoints = SCORE_WORD;
+  awardWord(now: number, firstTypedAt: number | null, bonusPoints = 0): WordAward {
+    let basePoints = SCORE_WORD + bonusPoints;
     if (firstTypedAt !== null && now - firstTypedAt < SPEED_BONUS_MS) {
       basePoints += SCORE_SPEED;
     }

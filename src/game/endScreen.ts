@@ -16,6 +16,7 @@ export interface EndScreenData {
   kills: number;
   bestCombo: number;
   trapsTriggered: number;
+  bossKills: number;
   bestScore: number;
   onRestart: () => void;
   onHome: () => void;
@@ -74,7 +75,7 @@ export class EndScreen {
       .text(
         width / 2,
         centerY + 88,
-        `Убито: ${data.kills}  ·  Лучшая серия: ${data.bestCombo}  ·  Обманок: ${data.trapsTriggered}`,
+        `Убито: ${data.kills}  ·  Боссов: ${data.bossKills}  ·  Лучшая серия: ${data.bestCombo}  ·  Обманок: ${data.trapsTriggered}`,
         uiText('18px', TEXT_COLORS.subtitle),
       )
       .setOrigin(0.5);

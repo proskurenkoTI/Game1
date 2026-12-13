@@ -5,6 +5,8 @@ import {
   BASE_SHIELD_MAX,
   BASE_Y,
   BONUS_INTERVAL_WAVES,
+  BOSS_BONUS_SCORE,
+  BOSS_EVERY_WAVES,
   MAX_LIVES,
   SCORE_BONUS_STEP,
   SCORE_MULTIPLIER_MAX,
@@ -90,6 +92,8 @@ export class GameScene extends Phaser.Scene {
   private waitingForBonus = false;
   private speedMultiplier = 1;
   private baseShieldCharges = 0;
+  private bossSpawned = false;
+  private bossKills = 0;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -126,6 +130,8 @@ export class GameScene extends Phaser.Scene {
     this.waitingForBonus = false;
     this.speedMultiplier = 1;
     this.baseShieldCharges = 0;
+    this.bossSpawned = false;
+    this.bossKills = 0;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -279,9 +285,20 @@ export class GameScene extends Phaser.Scene {
   // ── Монстры ───────────────────────────────────────────────────────
 
   private spawnMonster(): void {
-    const monster = createMonster(this, this.waveRunner.config, this.monsters);
+    const bossWave =
+      this.waveRunner.wave % BOSS_EVERY_WAVES === 0 && !this.bossSpawned;
+    const monster = createMonster(
+      this,
+      this.waveRunner.config,
+      this.monsters,
+      bossWave ? 'boss' : undefined,
+    );
 
-    if (monster.isTrap) {
+    if (monster.kind === 'boss') {
+      this.bossSpawned = true;
+      this.feedback.waveBanner('👹 БОСС!');
+      playTrapWarning();
+    } else if (monster.isTrap) {
       playTrapWarning();
     } else if (monster.kind === 'shield') {
       if (!attachShield(monster, this.monsters)) {
@@ -324,8 +341,13 @@ export class GameScene extends Phaser.Scene {
   private killMonster(monster: Monster, chained: boolean): void {
     const award = chained
       ? this.scoreKeeper.awardChainKill()
-      : this.scoreKeeper.awardWord(this.time.now, monster.firstTypedAt);
+      : this.scoreKeeper.awardWord(
+          this.time.now,
+          monster.firstTypedAt,
+          monster.kind === 'boss' ? BOSS_BONUS_SCORE : 0,
+        );
 
+    if (monster.kind === 'boss') this.bossKills += 1;
     this.showAward(monster, award, chained);
     this.applyKillEffect(monster, award);
     this.kills += 1;
@@ -480,6 +502,7 @@ export class GameScene extends Phaser.Scene {
     this.waveRunner.start(wave);
     this.typing.clear();
     this.baseDangerActive = false;
+    this.bossSpawned = false;
     this.feedback.setBaseDanger(false);
     this.hud.update(this.takeSnapshot());
     this.feedback.waveBanner(`Волна ${wave}`);
@@ -598,6 +621,7 @@ export class GameScene extends Phaser.Scene {
       kills: this.kills,
       bestCombo: this.scoreKeeper.bestCombo,
       trapsTriggered: this.trapsTriggered,
+      bossKills: this.bossKills,
       bestScore: getBestScore(),
       onRestart: () => this.resetAndRestart(),
       onHome: () => this.goToMenu(),
