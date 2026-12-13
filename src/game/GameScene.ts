@@ -68,6 +68,8 @@ export class GameScene extends Phaser.Scene {
 
   private scoreKeeper = new ScoreKeeper();
   private waveRunner = new WaveRunner();
+  private kills = 0;
+  private trapsTriggered = 0;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -97,6 +99,8 @@ export class GameScene extends Phaser.Scene {
     this.skipIntro = data?.skipIntro === true;
     this.waitingForStart = false;
     this.scoreKeeper.reset();
+    this.kills = 0;
+    this.trapsTriggered = 0;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -220,7 +224,12 @@ export class GameScene extends Phaser.Scene {
     const normal = findByPrefix(this.monsters, attempt, false);
 
     if (trap && !normal) {
-      this.triggerTrap(trap);
+      if (attempt === trap.word) {
+        this.triggerTrap(trap);
+        return;
+      }
+      // Обманка набрана не целиком — даём допечатать, жизнь минусуется только за полное слово.
+      this.typing.setValue(attempt);
       return;
     }
 
@@ -277,6 +286,7 @@ export class GameScene extends Phaser.Scene {
 
     this.showAward(monster, award, chained);
     this.applyKillEffect(monster, award);
+    this.kills += 1;
     if (!chained) this.typing.clear();
     this.removeMonster(monster);
 
@@ -356,6 +366,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private triggerTrap(monster: Monster): void {
+    this.trapsTriggered += 1;
     this.scoreKeeper.breakCombo();
     this.typing.clear();
     this.feedback.dangerFlash();
@@ -454,6 +465,9 @@ export class GameScene extends Phaser.Scene {
       reason,
       score: this.scoreKeeper.score,
       wave: this.waveRunner.wave,
+      kills: this.kills,
+      bestCombo: this.scoreKeeper.bestCombo,
+      trapsTriggered: this.trapsTriggered,
       bestScore: getBestScore(),
       onRestart: () => this.resetAndRestart(),
       onHome: () => this.goToMenu(),

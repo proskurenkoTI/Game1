@@ -7,7 +7,7 @@ import { TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton, createPlaceholderButton } from './uiButton';
 
 const TITLE = 'Печатай и стреляй';
-const HINT = 'Печатай слово — монстр умрёт. Мигающие слова — обманки, не печатай!';
+const HINT = 'Печатай слово — монстр умрёт. Мигающие слова — обманки: полный набор отнимает жизнь.';
 
 const MODE_DEFENSE = '🏰 Оборона базы';
 const MODE_ALPHABET = '🔤 Азбука';
