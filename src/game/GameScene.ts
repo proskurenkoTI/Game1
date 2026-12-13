@@ -184,9 +184,9 @@ export class GameScene extends Phaser.Scene {
     if (this.gameOver || this.paused || this.waitingForStart || this.waitingForBonus) return;
     if (this.waveRunner.tick(delta, this.monsters.length, this.spawnPace())) {
       this.spawnMonster();
-      if (this.canSpawnExtra() && this.waveEvent?.kind === 'siege' && Math.random() < 0.45) {
+      if (this.canSpawnExtra() && this.waveEvent?.kind === 'siege' && Math.random() < 0.25) {
         this.spawnMonster();
-      } else if (this.canSpawnExtra() && this.waveRunner.wave >= 3 && Math.random() < 0.1) {
+      } else if (this.canSpawnExtra() && this.waveRunner.wave >= 3 && Math.random() < 0.05) {
         this.spawnMonster();
       }
     }
@@ -204,10 +204,11 @@ export class GameScene extends Phaser.Scene {
     this.baseStage.label.setColor(danger ? TEXT_COLORS.danger : TEXT_COLORS.onField);
   }
 
-  /** Адаптивный темп: при одной жизни поле не давит так сильно. */
+  /** Адаптивный темп: при потере жизней поле не давит так сильно. */
   private spawnPace(): number {
-    if (this.lives <= 1) return 0.75;
-    if (this.lives >= MAX_LIVES && this.scoreKeeper.combo >= 5) return 1.15;
+    if (this.lives <= 1) return 0.65;
+    if (this.lives <= 2) return 0.85;
+    if (this.lives >= MAX_LIVES && this.scoreKeeper.combo >= 5) return 1.1;
     return 1;
   }
 
@@ -370,7 +371,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     monster.speed *=
-      this.speedMultiplier * (this.waveEvent?.kind === 'rush' ? 1.15 : 1);
+      this.speedMultiplier * (this.waveEvent?.kind === 'rush' ? 1.1 : 1);
     this.monsters.push(monster);
     this.waveRunner.onSpawned();
   }
@@ -409,7 +410,13 @@ export class GameScene extends Phaser.Scene {
           monster.kind === 'boss' ? BOSS_BONUS_SCORE : 0,
         );
 
-    if (monster.kind === 'boss') this.bossKills += 1;
+    if (monster.kind === 'boss') {
+      this.bossKills += 1;
+      if (!award.lifeBonus && this.lives < MAX_LIVES) {
+        this.gainLife();
+        playHeal();
+      }
+    }
     if (monster.kind === 'boss' || award.comboBonus > 0) {
       this.cameras.main.shake(90, 0.0025);
     }

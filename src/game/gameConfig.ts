@@ -37,7 +37,7 @@ export const BOSS_WORD_MAX_LEN = 8;
 /** Волна, после которой забег считается пройденным. */
 export const RUN_FINAL_WAVE = 15;
 /** На босс-волне кроме босса появляется столько миньонов. */
-export const BOSS_WAVE_MINIONS = 2;
+export const BOSS_WAVE_MINIONS = 1;
 /** Дополнительные фазы финального босса. */
 export const BOSS_FINAL_PHASE_BONUS = 2;
 
@@ -123,15 +123,15 @@ export function getWaveConfig(wave: number): WaveConfig {
   const extra = wave - WAVES.length;
   return {
     wave,
-    totalMonsters: Math.min(9 + extra * 2, 24),
-    maxConcurrent: Math.min(4 + Math.floor(extra / 2), 7),
+    totalMonsters: Math.min(9 + extra, 18),
+    maxConcurrent: Math.min(4 + Math.floor(extra / 5), 6),
     // Короткие слова остаются в пуле: они падают быстро, длинные — медленно.
     minWordLen: 3,
     maxWordLen: Math.min(8 + extra, 11),
     trapChance: Math.min(0.3 + extra * 0.03, 0.45),
-    specialChance: Math.min(0.34 + extra * 0.05, 0.65),
+    specialChance: Math.min(0.34 + extra * 0.04, 0.6),
     // Рост скорости намеренно пологий и с потолком.
-    speed: Math.min(64 + extra * 4, 110),
+    speed: Math.min(64 + extra * 3, 105),
   };
 }
 
