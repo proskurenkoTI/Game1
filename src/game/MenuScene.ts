@@ -12,13 +12,15 @@ const HINT = 'Печатай слово — монстр умрёт. Мигаю�
 const MODE_DEFENSE = '🏰 Оборона базы';
 const MODE_ALPHABET = '🔤 Азбука';
 const MODE_JUMP = '🍄 Буквопрыг · скоро';
+const MODE_RECORDS = '🏆 Рекорды обороны';
 
 const SETTINGS_LABEL = 'Настройки';
 
 const TITLE_Y = 150;
 const HINT_Y = 210;
 const FIRST_MODE_Y = 280;
-const SETTINGS_Y = 510;
+const RECORDS_Y = 490;
+const SETTINGS_Y = 560;
 
 const BUTTON_WIDTH = 280;
 const BUTTON_HEIGHT = 56;
@@ -72,6 +74,13 @@ export class MenuScene extends Phaser.Scene {
       },
     );
 
+    createButton(this, centerX, RECORDS_Y, {
+      label: MODE_RECORDS,
+      width: BUTTON_WIDTH,
+      height: BUTTON_HEIGHT,
+      onPress: () => this.openRecords(),
+    });
+
     createButton(this, centerX, SETTINGS_Y, {
       label: SETTINGS_LABEL,
       width: BUTTON_WIDTH,
@@ -86,6 +95,10 @@ export class MenuScene extends Phaser.Scene {
 
   private openAlphabetLevels(): void {
     this.scene.start('AlphabetLevelsScene');
+  }
+
+  private openRecords(): void {
+    this.scene.start('RecordsScene');
   }
 
   private openSettings(): void {

@@ -51,6 +51,7 @@ import { Feedback } from './feedback';
 import { EndScreen, type EndReason } from './endScreen';
 import { BonusScreen } from './bonusScreen';
 import { pickDefenseBonuses, type DefenseBonus } from './defenseBonuses';
+import { recordDefenseRun } from './defenseStats';
 import { HowToPlayScreen } from './howToPlayScreen';
 import { PauseScreen } from './pauseScreen';
 import { WaveRunner } from './waves';
@@ -612,6 +613,13 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = true;
     this.closePause();
     this.closeBonus();
+    recordDefenseRun({
+      kills: this.kills,
+      wave: this.waveRunner.wave,
+      bestCombo: this.scoreKeeper.bestCombo,
+      bossKills: this.bossKills,
+      trapsTriggered: this.trapsTriggered,
+    });
     rememberBestScore(this.scoreKeeper.score);
     playDefeat();
     this.endScreen = new EndScreen(this, {
