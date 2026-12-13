@@ -28,6 +28,12 @@ export const SCORE_MULTIPLIER_MAX = 2;
 export const BOSS_EVERY_WAVES = 5;
 /** Дополнительные очки за убийство босса. */
 export const BOSS_BONUS_SCORE = 50;
+/** Сколько слов нужно набрать, чтобы убить босса. */
+export const BOSS_PHASE_COUNT = 3;
+/** Босс падает медленнее обычных монстров. */
+export const BOSS_SPEED_FACTOR = 0.85;
+export const BOSS_WORD_MIN_LEN = 5;
+export const BOSS_WORD_MAX_LEN = 8;
 
 export const MONSTER_SPAWN_Y = 100;
 export const BASE_Y = 520; // монстр дошёл до базы

@@ -21,6 +21,10 @@ import {
   type WaveConfig,
   commonSpecialChance,
   rareSpecialChance,
+  BOSS_PHASE_COUNT,
+  BOSS_SPEED_FACTOR,
+  BOSS_WORD_MAX_LEN,
+  BOSS_WORD_MIN_LEN,
 } from './gameConfig';
 import { randomComposite, randomWord, reverseWord } from './words';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
@@ -64,6 +68,12 @@ export interface Monster {
   /** Щит: кого прикрывает; прикрытый монстр: кто его прикрывает. */
   protectedMonster: Monster | null;
   shieldedBy: Monster | null;
+  /** Босс: здоровье, фазы и полоса HP. */
+  bossHp: number;
+  bossMaxHp: number;
+  bossPhase: number;
+  bossWords: string[];
+  bossHpBar: Phaser.GameObjects.Rectangle | null;
 }
 
 /** Иконка типа: игрок должен одним взглядом понимать, с чем имеет дело. */
@@ -135,12 +145,6 @@ function makeWord(
   config: WaveConfig,
   blocked: string[],
 ): { word: string; label: string } | null {
-  if (kind === 'boss') {
-    // Босс — длинное слово, на которое нужно больше времени.
-    const word = randomWord(7, 11, blocked);
-    return { word, label: word };
-  }
-
   if (kind === 'composite') {
     // Составную цель собираем из коротких слов, иначе строка не влезет в поле.
     const composite = randomComposite(3, 5, blocked);
@@ -163,6 +167,18 @@ function makeWord(
   return { word, label: word };
 }
 
+/** Боссу нужен набор слов на несколько фаз без конфликтов с полем. */
+function makeBossWords(blocked: string[]): string[] {
+  const used = [...blocked];
+  const words: string[] = [];
+  for (let i = 0; i < BOSS_PHASE_COUNT; i += 1) {
+    const word = randomWord(BOSS_WORD_MIN_LEN, BOSS_WORD_MAX_LEN, used);
+    words.push(word);
+    used.push(word);
+  }
+  return words;
+}
+
 /**
  * Заводит монстра у верхнего края поля.
  * Обманка отличается визуально: курсив, красный цвет и мигание.
@@ -176,17 +192,29 @@ export function createMonster(
   const { width } = scene.scale;
   const blocked = collectBlocked(alive);
   let kind = forcedKind ?? pickKind(config);
+  let bossWords: string[] = [];
 
-  let picked = makeWord(kind, config, blocked);
+  let picked: { word: string; label: string } | null;
+  if (kind === 'boss') {
+    bossWords = makeBossWords(blocked);
+    picked = { word: bossWords[0], label: bossWords[0] };
+  } else {
+    picked = makeWord(kind, config, blocked);
+  }
+
   // Слово подошло не всякому типу — откатываемся к обычному монстру.
   if (picked === null) {
     kind = 'normal';
+    bossWords = [];
     picked = makeWord('normal', config, blocked)!;
   }
 
   const { word, label } = picked;
   const x = Phaser.Math.Between(80, width - 80);
-  const speed = fallSpeedFor(config.speed, word.length) * Phaser.Math.FloatBetween(0.9, 1.1);
+  const speed =
+    fallSpeedFor(config.speed, word.length) *
+    Phaser.Math.FloatBetween(0.9, 1.1) *
+    (kind === 'boss' ? BOSS_SPEED_FACTOR : 1);
 
   const container = scene.add.container(x, MONSTER_SPAWN_Y);
   const emoji = scene.add
@@ -203,6 +231,24 @@ export function createMonster(
     .setOrigin(0.5)
     .setVisible(false);
   container.add([emoji, wordText, shieldBadge]);
+
+  let bossHpBar: Phaser.GameObjects.Rectangle | null = null;
+  if (kind === 'boss') {
+    wordText.setFontSize(24);
+    emoji.setFontSize(56);
+
+    const barBack = scene.add
+      .rectangle(0, -70, 96, 8, SHAPE_COLORS.line)
+      .setOrigin(0.5);
+    bossHpBar = scene.add
+      .rectangle(-48, -70, 96, 6, SHAPE_COLORS.trapTint)
+      .setOrigin(0, 0.5);
+    const bossTitle = scene.add
+      .text(0, -88, 'БОСС', uiText('12px', TEXT_COLORS.trap, true))
+      .setOrigin(0.5);
+
+    container.add([barBack, bossHpBar, bossTitle]);
+  }
 
   if (kind === 'trap') {
     wordText.setFontStyle('bold italic');
@@ -225,11 +271,6 @@ export function createMonster(
     wordText.setFontSize(18);
   }
 
-  if (kind === 'boss') {
-    wordText.setFontSize(24);
-    emoji.setFontSize(56);
-  }
-
   return {
     kind,
     word,
@@ -249,6 +290,11 @@ export function createMonster(
     phaseHidden: false,
     protectedMonster: null,
     shieldedBy: null,
+    bossHp: kind === 'boss' ? BOSS_PHASE_COUNT : 0,
+    bossMaxHp: kind === 'boss' ? BOSS_PHASE_COUNT : 0,
+    bossPhase: 0,
+    bossWords,
+    bossHpBar,
   };
 }
 
@@ -261,6 +307,7 @@ function collectBlocked(alive: Monster[]): string[] {
   for (const monster of alive) {
     blocked.push(monster.word);
     if (monster.kind === 'composite') blocked.push(...monster.word.split(' '));
+    if (monster.kind === 'boss') blocked.push(...monster.bossWords);
   }
   return blocked;
 }

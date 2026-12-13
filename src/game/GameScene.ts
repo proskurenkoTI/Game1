@@ -273,6 +273,8 @@ export class GameScene extends Phaser.Scene {
         // Щит не даёт убить прикрываемого: набираем, но не засчитываем.
         if (isShielded(normal)) {
           this.blockedByShield(normal);
+        } else if (normal.kind === 'boss') {
+          this.damageBoss(normal);
         } else {
           this.killMonster(normal, false);
         }
@@ -360,6 +362,37 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Босс умирает не с первого слова: каждая фаза — отдельное слово.
+   * Первые фазы дают очки, финальная — обычную награду и бонус босса.
+   */
+  private damageBoss(monster: Monster): void {
+    monster.bossHp -= 1;
+    this.typing.clear();
+
+    if (monster.bossHp <= 0) {
+      this.killMonster(monster, false);
+      return;
+    }
+
+    const award = this.scoreKeeper.awardWord(this.time.now, monster.firstTypedAt);
+    this.showAward(monster, award, false);
+
+    monster.bossPhase += 1;
+    monster.word = monster.bossWords[monster.bossPhase] ?? monster.word;
+    monster.label = monster.word;
+    monster.firstTypedAt = null;
+    refreshWord(monster, '');
+    monster.bossHpBar?.setScale(monster.bossHp / monster.bossMaxHp, 1);
+
+    this.feedback.floatingText(
+      monster.x,
+      monster.y - 20,
+      `Босс: ${monster.bossHp}/${monster.bossMaxHp}`,
+      TEXT_COLORS.accent,
+    );
+  }
+
   /** Начисленные очки + отдельная строка за комбо/лечение. */
   private showAward(monster: Monster, award: WordAward, chained: boolean): void {
     const parts = [`+${award.points}`];
@@ -393,6 +426,7 @@ export class GameScene extends Phaser.Scene {
       (m) =>
         !m.isTrap &&
         m.kind !== 'bomb' &&
+        m.kind !== 'boss' &&
         Phaser.Math.Distance.Between(bomb.x, bomb.y, m.x, m.y) <= BOMB_RADIUS,
     );
 
