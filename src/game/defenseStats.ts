@@ -8,6 +8,7 @@ export interface DefenseRunSummary {
   bestCombo: number;
   bossKills: number;
   trapsTriggered: number;
+  timeMs?: number;
 }
 
 export interface DefenseStats {
@@ -17,6 +18,7 @@ export interface DefenseStats {
   bestCombo: number;
   bossKills: number;
   trapsTriggered: number;
+  bestTimeMs: number;
   achievements: string[];
 }
 
@@ -82,6 +84,7 @@ function emptyStats(): DefenseStats {
     bestCombo: 0,
     bossKills: 0,
     trapsTriggered: 0,
+    bestTimeMs: 0,
     achievements: [],
   };
 }
@@ -100,6 +103,9 @@ function readStats(): DefenseStats {
       bossKills: Number.isFinite(parsed.bossKills) ? Math.max(0, Number(parsed.bossKills)) : 0,
       trapsTriggered: Number.isFinite(parsed.trapsTriggered)
         ? Math.max(0, Number(parsed.trapsTriggered))
+        : 0,
+      bestTimeMs: Number.isFinite(parsed.bestTimeMs)
+        ? Math.max(0, Number(parsed.bestTimeMs))
         : 0,
       achievements: Array.isArray(parsed.achievements)
         ? parsed.achievements.filter((id): id is string => typeof id === 'string')
@@ -129,6 +135,23 @@ export function isDefenseAchievementUnlocked(id: string): boolean {
   return stats.achievements.includes(id);
 }
 
+/** Следующее ещё не открытое достижение — для экрана итогов. */
+export function getNextAchievement(): DefenseAchievement | null {
+  return (
+    DEFENSE_ACHIEVEMENTS.find(
+      (achievement) => !stats.achievements.includes(achievement.id),
+    ) ?? null
+  );
+}
+
+export function formatDefenseTime(ms: number): string {
+  if (ms <= 0) return '—';
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 /**
  * Записывает завершённый забег и возвращает достижения,
  * открытые именно этим забегом.
@@ -140,6 +163,10 @@ export function recordDefenseRun(run: DefenseRunSummary): DefenseAchievement[] {
   stats.bestCombo = Math.max(stats.bestCombo, run.bestCombo);
   stats.bossKills += Math.max(0, run.bossKills);
   stats.trapsTriggered += Math.max(0, run.trapsTriggered);
+  if (run.timeMs && run.timeMs > 0) {
+    stats.bestTimeMs =
+      stats.bestTimeMs === 0 ? run.timeMs : Math.min(stats.bestTimeMs, run.timeMs);
+  }
 
   const newlyUnlocked = DEFENSE_ACHIEVEMENTS.filter(
     (achievement) =>

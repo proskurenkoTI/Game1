@@ -16,6 +16,7 @@ const RULES: string[] = [
   'Мигающие красные слова — обманки: полный набор отнимает жизнь.',
   'Монстр дошёл до базы — минус жизнь.',
   '5 точных слов подряд — плюс одна жизнь. Esc — пауза.',
+  'Дойди до 15-й волны и победи финального босса.',
 ];
 
 const LEGEND =
@@ -44,12 +45,12 @@ export class HowToPlayScreen {
 
     const rules = RULES.map((line, i) =>
       scene.add
-        .text(width / 2, centerY - 84 + i * 38, line, uiText('20px', TEXT_COLORS.subtitle))
+        .text(width / 2, centerY - 92 + i * 34, line, uiText('20px', TEXT_COLORS.subtitle))
         .setOrigin(0.5),
     );
 
     const legendText = scene.add
-      .text(width / 2, centerY + 78, LEGEND, uiText('16px', TEXT_COLORS.hint))
+      .text(width / 2, centerY + 82, LEGEND, uiText('16px', TEXT_COLORS.hint))
       .setOrigin(0.5);
 
     const button = createButton(scene, width / 2, centerY + 140, {

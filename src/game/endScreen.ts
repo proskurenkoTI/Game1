@@ -3,10 +3,11 @@
  * Владеет собственными GameObject'ами и умеет их убирать одним вызовом.
  */
 import Phaser from 'phaser';
+import { formatDefenseTime } from './defenseStats';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
-export type EndReason = 'lose';
+export type EndReason = 'win' | 'lose';
 
 export interface EndScreenData {
   reason: EndReason;
@@ -18,19 +19,27 @@ export interface EndScreenData {
   trapsTriggered: number;
   bossKills: number;
   bestScore: number;
+  timeMs: number;
+  nextGoal: string;
+  dailyGoal: string;
+  dailyCompleted: boolean;
   onRestart: () => void;
   onHome: () => void;
+  /** Доступно после победы: продолжить бесконечный забег. */
+  onContinue?: () => void;
 }
 
 const RESTART_LABEL = 'Ещё';
+const CONTINUE_LABEL = '∞ Дальше';
 const HOME_LABEL = '🏠 Домой';
 const BUTTON_WIDTH = 200;
 const BUTTON_HEIGHT = 56;
-const BUTTON_GAP = 24;
-const BUTTONS_Y = 150;
+const BUTTON_GAP = 16;
+const BUTTONS_Y = 190;
 const OVERLAY_ALPHA = 0.88;
 
 const COPY: Record<EndReason, { title: string; subtitle: string }> = {
+  win: { title: 'База выстояла!', subtitle: 'Все 15 волн пройдены.' },
   lose: { title: 'Игра окончена', subtitle: 'Монстры добрались до базы.' },
 };
 
@@ -75,27 +84,68 @@ export class EndScreen {
       .text(
         width / 2,
         centerY + 88,
-        `Убито: ${data.kills}  ·  Боссов: ${data.bossKills}  ·  Лучшая серия: ${data.bestCombo}  ·  Обманок: ${data.trapsTriggered}`,
-        uiText('18px', TEXT_COLORS.subtitle),
+        `Убито: ${data.kills}  ·  Боссов: ${data.bossKills}  ·  Серия: ${data.bestCombo}  ·  Обманок: ${data.trapsTriggered}  ·  Время: ${formatDefenseTime(data.timeMs)}`,
+        uiText('17px', TEXT_COLORS.subtitle),
       )
       .setOrigin(0.5);
 
-    // Две кнопки в ряд: рестарт слева, «Домой» — справа.
-    const halfRow = BUTTON_WIDTH / 2 + BUTTON_GAP / 2;
+    const goalText = scene.add
+      .text(
+        width / 2,
+        centerY + 120,
+        `Следующая цель: ${data.nextGoal}`,
+        uiText('16px', TEXT_COLORS.muted),
+      )
+      .setOrigin(0.5);
 
-    const restartButton = createButton(scene, width / 2 - halfRow, centerY + BUTTONS_Y, {
-      label: RESTART_LABEL,
-      width: BUTTON_WIDTH,
-      height: BUTTON_HEIGHT,
-      onPress: data.onRestart,
-    });
+    const dailyText = scene.add
+      .text(
+        width / 2,
+        centerY + 146,
+        `Цель дня: ${data.dailyGoal}${data.dailyCompleted ? ' ✅' : ''}`,
+        uiText('16px', data.dailyCompleted ? TEXT_COLORS.success : TEXT_COLORS.hint),
+      )
+      .setOrigin(0.5);
 
-    const homeButton = createButton(scene, width / 2 + halfRow, centerY + BUTTONS_Y, {
-      label: HOME_LABEL,
-      width: BUTTON_WIDTH,
-      height: BUTTON_HEIGHT,
-      onPress: data.onHome,
-    });
+    // Кнопки в ряд: «Ещё», при победе — «Дальше», и «Домой».
+    const hasContinue = typeof data.onContinue === 'function';
+    const buttonCount = hasContinue ? 3 : 2;
+    const rowWidth = buttonCount * BUTTON_WIDTH + (buttonCount - 1) * BUTTON_GAP;
+    const startX = width / 2 - rowWidth / 2 + BUTTON_WIDTH / 2;
+
+    const buttons: Phaser.GameObjects.Container[] = [
+      createButton(scene, startX, centerY + BUTTONS_Y, {
+        label: RESTART_LABEL,
+        width: BUTTON_WIDTH,
+        height: BUTTON_HEIGHT,
+        onPress: data.onRestart,
+      }),
+    ];
+
+    if (hasContinue && data.onContinue) {
+      buttons.push(
+        createButton(scene, startX + BUTTON_WIDTH + BUTTON_GAP, centerY + BUTTONS_Y, {
+          label: CONTINUE_LABEL,
+          width: BUTTON_WIDTH,
+          height: BUTTON_HEIGHT,
+          onPress: data.onContinue,
+        }),
+      );
+    }
+
+    buttons.push(
+      createButton(
+        scene,
+        startX + (buttonCount - 1) * (BUTTON_WIDTH + BUTTON_GAP),
+        centerY + BUTTONS_Y,
+        {
+          label: HOME_LABEL,
+          width: BUTTON_WIDTH,
+          height: BUTTON_HEIGHT,
+          onPress: data.onHome,
+        },
+      ),
+    );
 
     // Порядок имеет значение: overlay рисуется первым (под остальным),
     // а кнопки — последними (поверх него), поэтому получат клик.
@@ -106,8 +156,9 @@ export class EndScreen {
       scoreText,
       bestText,
       statsText,
-      restartButton,
-      homeButton,
+      goalText,
+      dailyText,
+      ...buttons,
     ]);
   }
 

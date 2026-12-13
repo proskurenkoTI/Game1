@@ -25,6 +25,8 @@ import {
   BOSS_SPEED_FACTOR,
   BOSS_WORD_MAX_LEN,
   BOSS_WORD_MIN_LEN,
+  RUN_FINAL_WAVE,
+  BOSS_FINAL_PHASE_BONUS,
 } from './gameConfig';
 import { randomComposite, randomWord, reverseWord } from './words';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
@@ -168,10 +170,10 @@ function makeWord(
 }
 
 /** Боссу нужен набор слов на несколько фаз без конфликтов с полем. */
-function makeBossWords(blocked: string[]): string[] {
+function makeBossWords(blocked: string[], count: number): string[] {
   const used = [...blocked];
   const words: string[] = [];
-  for (let i = 0; i < BOSS_PHASE_COUNT; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     const word = randomWord(BOSS_WORD_MIN_LEN, BOSS_WORD_MAX_LEN, used);
     words.push(word);
     used.push(word);
@@ -193,10 +195,15 @@ export function createMonster(
   const blocked = collectBlocked(alive);
   let kind = forcedKind ?? pickKind(config);
   let bossWords: string[] = [];
+  let bossPhases = BOSS_PHASE_COUNT;
 
   let picked: { word: string; label: string } | null;
   if (kind === 'boss') {
-    bossWords = makeBossWords(blocked);
+    bossPhases =
+      config.wave >= RUN_FINAL_WAVE
+        ? BOSS_PHASE_COUNT + BOSS_FINAL_PHASE_BONUS
+        : BOSS_PHASE_COUNT;
+    bossWords = makeBossWords(blocked, bossPhases);
     picked = { word: bossWords[0], label: bossWords[0] };
   } else {
     picked = makeWord(kind, config, blocked);
@@ -206,6 +213,7 @@ export function createMonster(
   if (picked === null) {
     kind = 'normal';
     bossWords = [];
+    bossPhases = 0;
     picked = makeWord('normal', config, blocked)!;
   }
 
@@ -290,8 +298,8 @@ export function createMonster(
     phaseHidden: false,
     protectedMonster: null,
     shieldedBy: null,
-    bossHp: kind === 'boss' ? BOSS_PHASE_COUNT : 0,
-    bossMaxHp: kind === 'boss' ? BOSS_PHASE_COUNT : 0,
+    bossHp: kind === 'boss' ? bossPhases : 0,
+    bossMaxHp: kind === 'boss' ? bossPhases : 0,
     bossPhase: 0,
     bossWords,
     bossHpBar,

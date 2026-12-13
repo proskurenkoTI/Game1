@@ -26,9 +26,10 @@ export class WaveRunner {
    * Отсчитывает паузу между спавнами.
    * true — можно породить ещё одного монстра.
    */
-  tick(delta: number, aliveCount: number): boolean {
-    this.cooldown -= delta;
-    if (this.cooldown > 0) return false;
+  tick(delta: number, aliveCount: number, pace = 1): boolean {
+    const empty = aliveCount === 0;
+    if (!empty) this.cooldown -= delta * pace;
+    if (!empty && this.cooldown > 0) return false;
     if (this.spawned >= this.config.totalMonsters) return false;
     if (aliveCount >= this.config.maxConcurrent) return false;
 

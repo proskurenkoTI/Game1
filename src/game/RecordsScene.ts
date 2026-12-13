@@ -5,9 +5,11 @@
 import Phaser from 'phaser';
 import {
   DEFENSE_ACHIEVEMENTS,
+  formatDefenseTime,
   getDefenseStats,
   isDefenseAchievementUnlocked,
 } from './defenseStats';
+import { getDailyChallenge, isDailyCompleted } from './dailyChallenge';
 import { getBestScore } from './scoring';
 import { TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton } from './uiButton';
@@ -32,6 +34,8 @@ export class RecordsScene extends Phaser.Scene {
     const { width } = this.scale;
     const centerX = width / 2;
     const stats = getDefenseStats();
+    const daily = getDailyChallenge();
+    const dailyDone = isDailyCompleted();
 
     this.add
       .text(centerX, TITLE_Y, TITLE, uiText('40px', TEXT_COLORS.accent, true))
@@ -50,8 +54,17 @@ export class RecordsScene extends Phaser.Scene {
       .text(
         centerX,
         STATS_Y + 34,
-        `Убито: ${stats.totalKills}  ·  Боссов: ${stats.bossKills}  ·  Обманок: ${stats.trapsTriggered}  ·  Забегов: ${stats.runs}`,
-        uiText('18px', TEXT_COLORS.muted),
+        `Убито: ${stats.totalKills}  ·  Боссов: ${stats.bossKills}  ·  Обманок: ${stats.trapsTriggered}  ·  Забегов: ${stats.runs}  ·  Время: ${formatDefenseTime(stats.bestTimeMs)}`,
+        uiText('17px', TEXT_COLORS.muted),
+      )
+      .setOrigin(0.5);
+
+    this.add
+      .text(
+        centerX,
+        STATS_Y + 64,
+        `Цель дня: ${daily.title}${dailyDone ? ' ✅' : ''}`,
+        uiText('16px', dailyDone ? TEXT_COLORS.success : TEXT_COLORS.hint),
       )
       .setOrigin(0.5);
 

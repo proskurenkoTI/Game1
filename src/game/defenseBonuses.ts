@@ -4,7 +4,7 @@
  */
 import { BASE_SHIELD_MAX, MAX_LIVES } from './gameConfig';
 
-export type DefenseBonusKind = 'life' | 'slow' | 'shield' | 'score';
+export type DefenseBonusKind = 'life' | 'slow' | 'shield' | 'score' | 'risk' | 'fortress';
 
 export interface DefenseBonus {
   kind: DefenseBonusKind;
@@ -33,6 +33,16 @@ const BONUSES: DefenseBonus[] = [
     title: '⭐ +20% очков',
     description: 'Больше очков за каждое слово',
   },
+  {
+    kind: 'risk',
+    title: '⚡ Риск',
+    description: '+40% очков, но монстры быстрее',
+  },
+  {
+    kind: 'fortress',
+    title: '🏰 Крепость',
+    description: '+1 щит, но −10% очков',
+  },
 ];
 
 /** Три разных бонуса; недоступные (максимум жизней/щитов) убираем. */
@@ -42,7 +52,9 @@ export function pickDefenseBonuses(
 ): DefenseBonus[] {
   const pool = BONUSES.filter((bonus) => {
     if (bonus.kind === 'life') return lives < MAX_LIVES;
-    if (bonus.kind === 'shield') return shieldCharges < BASE_SHIELD_MAX;
+    if (bonus.kind === 'shield' || bonus.kind === 'fortress') {
+      return shieldCharges < BASE_SHIELD_MAX;
+    }
     return true;
   });
 

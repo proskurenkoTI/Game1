@@ -34,6 +34,12 @@ export const BOSS_PHASE_COUNT = 3;
 export const BOSS_SPEED_FACTOR = 0.85;
 export const BOSS_WORD_MIN_LEN = 5;
 export const BOSS_WORD_MAX_LEN = 8;
+/** Волна, после которой забег считается пройденным. */
+export const RUN_FINAL_WAVE = 15;
+/** На босс-волне кроме босса появляется столько миньонов. */
+export const BOSS_WAVE_MINIONS = 2;
+/** Дополнительные фазы финального босса. */
+export const BOSS_FINAL_PHASE_BONUS = 2;
 
 export const MONSTER_SPAWN_Y = 100;
 export const BASE_Y = 520; // монстр дошёл до базы

@@ -7,7 +7,9 @@ import {
   BONUS_INTERVAL_WAVES,
   BOSS_BONUS_SCORE,
   BOSS_EVERY_WAVES,
+  BOSS_WAVE_MINIONS,
   MAX_LIVES,
+  RUN_FINAL_WAVE,
   SCORE_BONUS_STEP,
   SCORE_MULTIPLIER_MAX,
   SLOW_BONUS_FACTOR,
@@ -30,7 +32,7 @@ import {
   type Monster,
 } from './monsters';
 import { getBestScore, rememberBestScore, ScoreKeeper, type WordAward } from './scoring';
-import { createBase } from './stage';
+import { createBase, type BaseStage } from './stage';
 import {
   playCombo,
   playDamage,
@@ -43,6 +45,7 @@ import {
   playShieldBlock,
   playTrapWarning,
   playTypo,
+  playVictory,
   playWaveStart,
 } from './sound';
 import { Hud, type HudSnapshot } from './hud';
@@ -51,11 +54,13 @@ import { Feedback } from './feedback';
 import { EndScreen, type EndReason } from './endScreen';
 import { BonusScreen } from './bonusScreen';
 import { pickDefenseBonuses, type DefenseBonus } from './defenseBonuses';
-import { recordDefenseRun } from './defenseStats';
+import { getWaveEvent, type WaveEvent } from './defenseEvents';
+import { getDailyChallenge, recordDailyRun } from './dailyChallenge';
+import { getNextAchievement, recordDefenseRun } from './defenseStats';
 import { HowToPlayScreen } from './howToPlayScreen';
 import { PauseScreen } from './pauseScreen';
 import { WaveRunner } from './waves';
-import { TEXT_COLORS, applyCanvasTheme } from './theme';
+import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme } from './theme';
 
 /**
  * Сцена «Печатай и стреляй»: монстры ползут к базе, над каждым — слово.
@@ -95,6 +100,11 @@ export class GameScene extends Phaser.Scene {
   private baseShieldCharges = 0;
   private bossSpawned = false;
   private bossKills = 0;
+  private endlessMode = false;
+  private runRecorded = false;
+  private runStartedAt = 0;
+  private waveEvent: WaveEvent | null = null;
+  private baseStage: BaseStage | null = null;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -133,6 +143,11 @@ export class GameScene extends Phaser.Scene {
     this.baseShieldCharges = 0;
     this.bossSpawned = false;
     this.bossKills = 0;
+    this.endlessMode = false;
+    this.runRecorded = false;
+    this.runStartedAt = 0;
+    this.waveEvent = null;
+    this.baseStage = null;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -147,7 +162,8 @@ export class GameScene extends Phaser.Scene {
     this.feedback = new Feedback(this);
     this.typing = new TypingInput(this, { allowSpace: true });
     this.typing.onChange = () => this.refreshAllWords();
-    createBase(this);
+    this.baseStage = createBase(this);
+    this.updateBaseVisual();
     this.setupInput();
     // Рестарт партии («Ещё» на экране итогов) не должен показывать инструкцию.
     if (this.skipIntro) {
@@ -166,10 +182,40 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.gameOver || this.paused || this.waitingForStart || this.waitingForBonus) return;
-    if (this.waveRunner.tick(delta, this.monsters.length)) {
+    if (this.waveRunner.tick(delta, this.monsters.length, this.spawnPace())) {
       this.spawnMonster();
+      if (this.canSpawnExtra() && this.waveEvent?.kind === 'siege' && Math.random() < 0.45) {
+        this.spawnMonster();
+      } else if (this.canSpawnExtra() && this.waveRunner.wave >= 3 && Math.random() < 0.1) {
+        this.spawnMonster();
+      }
     }
     this.stepMonsters(delta);
+  }
+
+  /** Подсвечивает базу, когда жизней осталось мало. */
+  private updateBaseVisual(): void {
+    if (!this.baseStage) return;
+    const danger = this.lives <= 1;
+    this.baseStage.line.setFillStyle(
+      danger ? SHAPE_COLORS.trapTint : SHAPE_COLORS.line,
+      1,
+    );
+    this.baseStage.label.setColor(danger ? TEXT_COLORS.danger : TEXT_COLORS.onField);
+  }
+
+  /** Адаптивный темп: при одной жизни поле не давит так сильно. */
+  private spawnPace(): number {
+    if (this.lives <= 1) return 0.75;
+    if (this.lives >= MAX_LIVES && this.scoreKeeper.combo >= 5) return 1.15;
+    return 1;
+  }
+
+  private canSpawnExtra(): boolean {
+    return (
+      this.monsters.length < this.waveRunner.config.maxConcurrent &&
+      this.waveRunner.spawned < this.waveRunner.config.totalMonsters
+    );
   }
 
   // ── Стартовая инструкция ──────────────────────────────────────────
@@ -188,6 +234,7 @@ export class GameScene extends Phaser.Scene {
     this.waitingForStart = false;
     this.introScreen?.destroy();
     this.introScreen = null;
+    this.runStartedAt = this.time.now;
     this.startWave(1);
   }
 
@@ -290,16 +337,27 @@ export class GameScene extends Phaser.Scene {
   private spawnMonster(): void {
     const bossWave =
       this.waveRunner.wave % BOSS_EVERY_WAVES === 0 && !this.bossSpawned;
+    const event = this.waveEvent;
+    const spawnConfig = {
+      ...this.waveRunner.config,
+      trapChance: event?.kind === 'silence' ? 0 : this.waveRunner.config.trapChance,
+    };
+    const forcedKind = bossWave
+      ? 'boss'
+      : event?.kind === 'fog' && Math.random() < 0.35
+        ? 'ghost'
+        : undefined;
     const monster = createMonster(
       this,
-      this.waveRunner.config,
+      spawnConfig,
       this.monsters,
-      bossWave ? 'boss' : undefined,
+      forcedKind,
     );
 
     if (monster.kind === 'boss') {
       this.bossSpawned = true;
       this.feedback.waveBanner('👹 БОСС!');
+      this.cameras.main.flash(180, 120, 30, 30);
       playTrapWarning();
     } else if (monster.isTrap) {
       playTrapWarning();
@@ -311,7 +369,8 @@ export class GameScene extends Phaser.Scene {
       this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
     }
 
-    monster.speed *= this.speedMultiplier;
+    monster.speed *=
+      this.speedMultiplier * (this.waveEvent?.kind === 'rush' ? 1.15 : 1);
     this.monsters.push(monster);
     this.waveRunner.onSpawned();
   }
@@ -351,6 +410,9 @@ export class GameScene extends Phaser.Scene {
         );
 
     if (monster.kind === 'boss') this.bossKills += 1;
+    if (monster.kind === 'boss' || award.comboBonus > 0) {
+      this.cameras.main.shake(90, 0.0025);
+    }
     this.showAward(monster, award, chained);
     this.applyKillEffect(monster, award);
     this.kills += 1;
@@ -369,6 +431,7 @@ export class GameScene extends Phaser.Scene {
   private damageBoss(monster: Monster): void {
     monster.bossHp -= 1;
     this.typing.clear();
+    this.cameras.main.shake(50, 0.0018);
 
     if (monster.bossHp <= 0) {
       this.killMonster(monster, false);
@@ -452,6 +515,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.lives += 1;
+    this.updateBaseVisual();
     this.feedback.healFlash();
     this.hud.update(this.takeSnapshot());
   }
@@ -472,6 +536,7 @@ export class GameScene extends Phaser.Scene {
     playDamage();
     this.feedback.floatingText(monster.x, monster.y, 'Обманка! −1 жизнь', TEXT_COLORS.danger);
     this.lives -= 1;
+    this.updateBaseVisual();
     this.removeMonster(monster);
     if (this.lives <= 0) {
       this.endGame('lose');
@@ -509,6 +574,7 @@ export class GameScene extends Phaser.Scene {
 
     this.scoreKeeper.breakCombo();
     this.lives -= 1;
+    this.updateBaseVisual();
     this.feedback.dangerFlash();
     playDamage();
     this.feedback.floatingText(monster.x, BASE_Y - 20, '−1 жизнь', TEXT_COLORS.danger);
@@ -535,12 +601,23 @@ export class GameScene extends Phaser.Scene {
 
   private startWave(wave: number): void {
     this.waveRunner.start(wave);
+    this.waveEvent = getWaveEvent(wave);
+    if (wave % BOSS_EVERY_WAVES === 0) {
+      // Босс-волна: только босс и несколько миньонов, без длинного потока.
+      this.waveRunner.config.totalMonsters = BOSS_WAVE_MINIONS + 1;
+      this.waveRunner.config.maxConcurrent = Math.max(
+        this.waveRunner.config.maxConcurrent,
+        BOSS_WAVE_MINIONS + 1,
+      );
+    }
     this.typing.clear();
     this.baseDangerActive = false;
     this.bossSpawned = false;
     this.feedback.setBaseDanger(false);
     this.hud.update(this.takeSnapshot());
-    this.feedback.waveBanner(`Волна ${wave}`);
+    const eventLabel = this.waveEvent ? ` · ${this.waveEvent.title}` : '';
+    const bossLabel = wave % BOSS_EVERY_WAVES === 0 ? ' · БОСС' : '';
+    this.feedback.waveBanner(`Волна ${wave}${eventLabel}${bossLabel}`);
     playWaveStart();
   }
 
@@ -564,6 +641,11 @@ export class GameScene extends Phaser.Scene {
     if (!this.waveRunner.isFinished(this.monsters.length)) return;
 
     const finishedWave = this.waveRunner.wave;
+    if (!this.endlessMode && finishedWave >= RUN_FINAL_WAVE) {
+      this.endGame('win');
+      return;
+    }
+
     if (finishedWave % BONUS_INTERVAL_WAVES === 0) {
       this.showBonusChoice(finishedWave);
       return;
@@ -635,6 +717,32 @@ export class GameScene extends Phaser.Scene {
           TEXT_COLORS.accent,
         );
         break;
+      case 'risk':
+        this.speedMultiplier = Math.min(1.5, this.speedMultiplier * 1.1);
+        this.scoreKeeper.setScoreMultiplier(
+          Math.min(SCORE_MULTIPLIER_MAX, this.scoreKeeper.scoreMultiplier + 0.4),
+        );
+        this.feedback.floatingText(
+          this.scale.width / 2,
+          BASE_Y - 100,
+          'Риск: больше очков, быстрее монстры',
+          TEXT_COLORS.accent,
+        );
+        break;
+      case 'fortress':
+        this.baseShieldCharges = Math.min(BASE_SHIELD_MAX, this.baseShieldCharges + 1);
+        this.scoreKeeper.setScoreMultiplier(
+          Math.max(0.6, this.scoreKeeper.scoreMultiplier - 0.1),
+        );
+        this.feedback.shieldFlash();
+        this.feedback.floatingText(
+          this.scale.width / 2,
+          BASE_Y - 100,
+          'Крепость: щит за часть очков',
+          TEXT_COLORS.accent,
+        );
+        playShieldBlock();
+        break;
     }
 
     this.hud.update(this.takeSnapshot());
@@ -647,15 +755,25 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = true;
     this.closePause();
     this.closeBonus();
-    recordDefenseRun({
+    const timeMs = Math.max(0, this.time.now - this.runStartedAt);
+    const runSummary = {
       kills: this.kills,
       wave: this.waveRunner.wave,
       bestCombo: this.scoreKeeper.bestCombo,
       bossKills: this.bossKills,
       trapsTriggered: this.trapsTriggered,
-    });
+      timeMs,
+    };
+    if (!this.runRecorded) {
+      this.runRecorded = true;
+      recordDefenseRun(runSummary);
+    }
+    const dailyCompleted = recordDailyRun(runSummary);
+    const nextAchievement = getNextAchievement();
+    const dailyGoal = getDailyChallenge();
     rememberBestScore(this.scoreKeeper.score);
-    playDefeat();
+    if (reason === 'win') playVictory();
+    else playDefeat();
     this.endScreen = new EndScreen(this, {
       reason,
       score: this.scoreKeeper.score,
@@ -665,9 +783,25 @@ export class GameScene extends Phaser.Scene {
       trapsTriggered: this.trapsTriggered,
       bossKills: this.bossKills,
       bestScore: getBestScore(),
+      timeMs,
+      nextGoal: nextAchievement
+        ? `${nextAchievement.title} — ${nextAchievement.description}`
+        : 'все достижения открыты',
+      dailyGoal: dailyGoal.title,
+      dailyCompleted,
       onRestart: () => this.resetAndRestart(),
       onHome: () => this.goToMenu(),
+      onContinue: reason === 'win' ? () => this.continueEndless() : undefined,
     });
+  }
+
+  /** После победы на 15-й волне можно продолжить бесконечный забег. */
+  private continueEndless(): void {
+    this.endScreen?.destroy();
+    this.endScreen = null;
+    this.gameOver = false;
+    this.endlessMode = true;
+    this.startWave(RUN_FINAL_WAVE + 1);
   }
 
   // ── Вспомогательные ───────────────────────────────────────────────
@@ -687,6 +821,8 @@ export class GameScene extends Phaser.Scene {
       score: this.scoreKeeper.score,
       baseShield: this.baseShieldCharges,
       scoreMultiplier: this.scoreKeeper.scoreMultiplier,
+      speedMultiplier: this.speedMultiplier,
+      event: this.waveEvent?.title ?? '',
     };
   }
 }

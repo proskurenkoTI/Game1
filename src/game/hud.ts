@@ -20,6 +20,10 @@ export interface HudSnapshot {
   baseShield: number;
   /** Множитель очков от бонусов. */
   scoreMultiplier: number;
+  /** Множитель скорости от бонусов: меньше 1 — замедление, больше 1 — риск. */
+  speedMultiplier: number;
+  /** Активное событие волны, если есть. */
+  event: string;
 }
 
 export interface HudOptions {
@@ -36,7 +40,7 @@ const HEART_LOST = '🖤';
 const HUD_DEPTH = 5;
 
 const SIDE_MARGIN = 24;
-const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188]; // волна, осталось, жизни, серия, счёт, бонусы
+const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220]; // волна, осталось, жизни, серия, счёт, бонусы, событие
 
 const BUTTON_SIZE = 48;
 const BUTTON_Y = 44;
@@ -52,6 +56,7 @@ export class Hud {
   private comboText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private bonusText!: Phaser.GameObjects.Text;
+  private eventText!: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene, options: HudOptions) {
     const { width } = scene.scale;
@@ -112,6 +117,11 @@ export class Hud {
       .setOrigin(1, 0)
       .setDepth(HUD_DEPTH);
 
+    this.eventText = scene.add
+      .text(rightX, RIGHT_TEXT_Y[6], '', uiText('14px', TEXT_COLORS.hint))
+      .setOrigin(1, 0)
+      .setDepth(HUD_DEPTH);
+
     // ── Подсказки ───────────────────────────────────────────────────
     // Правила игры показывает стартовый экран инструкции, поэтому
     // верхняя часть поля остаётся свободной.
@@ -140,9 +150,15 @@ export class Hud {
     // Активные бонусы.
     const bonuses: string[] = [];
     if (snapshot.baseShield > 0) bonuses.push(`🛡️ ${snapshot.baseShield}`);
-    if (snapshot.scoreMultiplier > 1) {
+    if (Math.abs(snapshot.scoreMultiplier - 1) > 0.001) {
       bonuses.push(`×${snapshot.scoreMultiplier.toFixed(1)} очков`);
     }
+    if (snapshot.speedMultiplier < 0.999) {
+      bonuses.push(`🐢 ×${snapshot.speedMultiplier.toFixed(1)}`);
+    } else if (snapshot.speedMultiplier > 1.001) {
+      bonuses.push(`🔥 ×${snapshot.speedMultiplier.toFixed(1)}`);
+    }
     this.bonusText.setText(bonuses.join('  ·  '));
+    this.eventText.setText(snapshot.event);
   }
 }
