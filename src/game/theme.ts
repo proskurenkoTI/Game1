@@ -6,7 +6,7 @@
  * при следующем запуске сцены (сцены строят визуал заново в create()), поэтому
  * экран настроек после смены темы перезапускается.
  *
- * Тема всегда стартует с тёмной и нигде не сохраняется.
+ * Выбранная тема сохраняется в localStorage.
  */
 import Phaser from 'phaser';
 
@@ -104,8 +104,29 @@ export const TEXT_COLORS: Record<TextKey, string> = { ...PALETTES.dark.text };
 export const SHAPE_COLORS: Record<ShapeKey, number> = { ...PALETTES.dark.shape };
 
 const PAGE_BG_VARIABLE = '--page-bg';
+const THEME_KEY = 'settings.theme';
 
-let currentTheme: ThemeName = 'dark';
+function readTheme(): ThemeName {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    return window.localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+function applyPalette(theme: ThemeName): void {
+  const palette = PALETTES[theme];
+  Object.assign(TEXT_COLORS, palette.text);
+  Object.assign(SHAPE_COLORS, palette.shape);
+
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.setProperty(PAGE_BG_VARIABLE, palette.page);
+  }
+}
+
+let currentTheme: ThemeName = readTheme();
+applyPalette(currentTheme);
 
 export function getTheme(): ThemeName {
   return currentTheme;
@@ -122,13 +143,13 @@ export function applyCanvasTheme(scene: Phaser.Scene): void {
 
 export function setTheme(theme: ThemeName): void {
   currentTheme = theme;
+  applyPalette(theme);
 
-  const palette = PALETTES[theme];
-  Object.assign(TEXT_COLORS, palette.text);
-  Object.assign(SHAPE_COLORS, palette.shape);
-
-  if (typeof document !== 'undefined') {
-    document.documentElement.style.setProperty(PAGE_BG_VARIABLE, palette.page);
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Хранилище недоступно — настройка остаётся только в памяти.
   }
 }
 

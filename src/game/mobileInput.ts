@@ -39,25 +39,27 @@ function makeKeyboardEvent(key: string, code = ''): KeyboardEvent {
 }
 
 /**
- * Эмитит событие в Phaser-клавиатуру.
- * KeyboardPlugin общий для всех сцен, поэтому достаточно одной привязки.
+ * Эмитит событие во все активные сцены. KeyboardPlugin принадлежит
+ * конкретной сцене, поэтому одного MenuScene недостаточно: после перехода
+ * в игру событие должно получить активное поле, а не остановленное меню.
  */
-function emitToPhaser(scene: Phaser.Scene, event: KeyboardEvent): void {
-  if (!scene.input.keyboard) return;
-  scene.input.keyboard.emit('keydown', event);
+function emitToPhaser(game: Phaser.Game, event: KeyboardEvent): void {
+  for (const scene of game.scene.getScenes(true)) {
+    scene.input.keyboard?.emit('keydown', event);
+  }
 }
 
 /* ── Основной API ────────────────────────────────────────────────── */
 
 /**
- * Привязывает скрытый ввод к сцене (только на тач-устройствах).
+ * Привязывает скрытый ввод к игре (только на тач-устройствах).
  * @param canvas Phaser-канвас (для pointerdown-обработчика).
- * @param scene  Первая сцена (для привязки к keyboard-эмиттеру).
- * @returns функция очистки — вызывается при остановке сцены.
+ * @param game   Игра — события получают все активные сцены.
+ * @returns функция очистки.
  */
 export function attachMobileInput(
   canvas: HTMLCanvasElement,
-  scene: Phaser.Scene,
+  game: Phaser.Game,
 ): () => void {
   // На десктопе — ничего не делаем, игра работает как раньше.
   if (!isTouchDevice) {
@@ -95,7 +97,7 @@ export function attachMobileInput(
     }
 
     if (!key) return;
-    emitToPhaser(scene, makeKeyboardEvent(key, code));
+    emitToPhaser(game, makeKeyboardEvent(key, code));
   };
 
   // ── keydown: специальные клавиши (Escape и т.п.)
@@ -115,7 +117,7 @@ export function attachMobileInput(
     // Escape и прочее — эмитим вручную.
     e.preventDefault();
     e.stopPropagation();
-    emitToPhaser(scene, makeKeyboardEvent(e.key, e.code));
+    emitToPhaser(game, makeKeyboardEvent(e.key, e.code));
   };
 
   // ── compositionend: IME-редакторы (на всякий случай) ──────────────
@@ -124,7 +126,7 @@ export function attachMobileInput(
     if (!text) return;
     for (const ch of text) {
       const code = `Key${ch.toUpperCase()}`;
-      emitToPhaser(scene, makeKeyboardEvent(ch, code));
+      emitToPhaser(game, makeKeyboardEvent(ch, code));
     }
   };
 

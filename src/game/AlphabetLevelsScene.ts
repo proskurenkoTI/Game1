@@ -9,15 +9,35 @@
  */
 import Phaser from 'phaser';
 import { getAlphabetLevels, type KeyboardLayout } from './alphabetLevels';
-import { getMaxUnlockedLevel, isLevelCompleted, isLevelUnlocked } from './alphabetProgress';
+import { getMaxUnlockedLevel, getCompletedCount, isLevelCompleted, isLevelUnlocked } from './alphabetProgress';
 import { TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton, createPlaceholderButton } from './uiButton';
 
 /**
- * Раскладка, выбранная игроком. Держится в модуле, а не в сцене, чтобы
- * выбор переживал возврат из уровня и повторный вход в режим.
+ * Раскладка, выбранная игроком. Держится в модуле и сохраняется в localStorage,
+ * чтобы выбор переживал возврат из уровня, повторный вход и перезагрузку.
  */
-let currentLayout: KeyboardLayout = 'ru';
+const LAYOUT_KEY = 'alphabet.layout';
+
+function readLayout(): KeyboardLayout {
+  if (typeof window === 'undefined') return 'ru';
+  try {
+    return window.localStorage.getItem(LAYOUT_KEY) === 'en' ? 'en' : 'ru';
+  } catch {
+    return 'ru';
+  }
+}
+
+let currentLayout: KeyboardLayout = readLayout();
+
+function saveLayout(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LAYOUT_KEY, currentLayout);
+  } catch {
+    // Хранилище недоступно — выбор остаётся только в памяти.
+  }
+}
 
 const TITLE = 'Азбука';
 
@@ -92,8 +112,9 @@ export class AlphabetLevelsScene extends Phaser.Scene {
 
   private subtitle(): string {
     const unlocked = getMaxUnlockedLevel(currentLayout);
+    const completed = getCompletedCount(currentLayout);
     const hint = currentLayout === 'ru' ? 'печатай в русской раскладке' : 'печатай в английской раскладке';
-    return `Пройдено ${unlocked - 1} из ${this.levels().length} · открыт уровень ${unlocked} · ${hint}`;
+    return `Пройдено ${completed} из ${this.levels().length} · открыт уровень ${unlocked} · ${hint}`;
   }
 
   private levels() {
@@ -150,6 +171,7 @@ export class AlphabetLevelsScene extends Phaser.Scene {
   /** Перезапуск сцены перерисовывает сетку уже другой раскладки. */
   private switchLayout(): void {
     currentLayout = currentLayout === 'ru' ? 'en' : 'ru';
+    saveLayout();
     this.scene.restart();
   }
 

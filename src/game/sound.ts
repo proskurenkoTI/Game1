@@ -5,8 +5,20 @@
 
 let audioContext: AudioContext | null = null;
 
+/** Ключ сохранения выключателя звука. */
+const SOUND_KEY = 'settings.soundEnabled';
+
+function readSoundEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(SOUND_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 /** Общий выключатель всех игровых звуков. По умолчанию звук включён. */
-let soundEnabled = true;
+let soundEnabled = readSoundEnabled();
 
 export function isSoundEnabled(): boolean {
   return soundEnabled;
@@ -14,6 +26,12 @@ export function isSoundEnabled(): boolean {
 
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SOUND_KEY, String(enabled));
+  } catch {
+    // Хранилище недоступно — настройка остаётся только в памяти.
+  }
 }
 
 function getAudioContext(): AudioContext | null {

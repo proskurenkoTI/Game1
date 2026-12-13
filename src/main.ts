@@ -6,12 +6,12 @@ const game = createGame('game');
 
 /* ── Мобильная клавиатура ──────────────────────────────────────────── */
 
-// Ждём, пока Phaser создаст canvas первой сцены (MenuScene).
+// Ждём, пока Phaser создаст canvas. Дальше события получают все активные
+// сцены, поэтому переход из меню в игру не отключает мобильный ввод.
 requestAnimationFrame(() => {
-  const firstScene = game.scene.scenes[0];
   // Phaser 4: canvas доступен через game.canvas, не через scene.canvas.
-  if (firstScene && game.canvas) {
-    attachMobileInput(game.canvas, firstScene);
+  if (game.canvas) {
+    attachMobileInput(game.canvas, game);
   }
 });
 

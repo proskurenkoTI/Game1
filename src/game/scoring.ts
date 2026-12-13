@@ -23,6 +23,8 @@ export interface WordAward {
 export class ScoreKeeper {
   score = 0;
   combo = 0;
+  /** Максимальная серия за партию — для итогового экрана. */
+  bestCombo = 0;
 
   /** Начисляет очки за убитого монстра и продвигает серию. */
   awardWord(now: number, firstTypedAt: number | null): WordAward {
@@ -33,6 +35,7 @@ export class ScoreKeeper {
 
     this.score += points;
     this.combo += 1;
+    this.bestCombo = Math.max(this.bestCombo, this.combo);
 
     // Бонус за серию выдаём ровно один раз — на третьем слове подряд.
     let comboBonus = 0;
@@ -65,13 +68,35 @@ export class ScoreKeeper {
   reset(): void {
     this.score = 0;
     this.combo = 0;
+    this.bestCombo = 0;
   }
 }
 
-let bestScore = 0; // лучший счёт за сессию
+let bestScore = 0; // лучший счёт за всё время
+
+const BEST_SCORE_KEY = 'game.bestScore';
+
+function readBestScore(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const parsed = Number.parseInt(window.localStorage.getItem(BEST_SCORE_KEY) ?? '', 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+bestScore = readBestScore();
 
 export function rememberBestScore(score: number): void {
-  bestScore = Math.max(bestScore, score);
+  if (score <= bestScore) return;
+  bestScore = score;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+  } catch {
+    // Хранилище недоступно — значение остаётся только в памяти.
+  }
 }
 
 export function getBestScore(): number {

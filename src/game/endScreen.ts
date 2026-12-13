@@ -13,6 +13,9 @@ export interface EndScreenData {
   score: number;
   /** На какой волне остановились — полезно при бесконечных волнах. */
   wave: number;
+  kills: number;
+  bestCombo: number;
+  trapsTriggered: number;
   bestScore: number;
   onRestart: () => void;
   onHome: () => void;
@@ -23,7 +26,7 @@ const HOME_LABEL = '🏠 Домой';
 const BUTTON_WIDTH = 200;
 const BUTTON_HEIGHT = 56;
 const BUTTON_GAP = 24;
-const BUTTONS_Y = 130;
+const BUTTONS_Y = 150;
 const OVERLAY_ALPHA = 0.88;
 
 const COPY: Record<EndReason, { title: string; subtitle: string }> = {
@@ -67,6 +70,15 @@ export class EndScreen {
       .text(width / 2, centerY + 52, `Лучший: ${data.bestScore}`, uiText('20px', TEXT_COLORS.muted))
       .setOrigin(0.5);
 
+    const statsText = scene.add
+      .text(
+        width / 2,
+        centerY + 88,
+        `Убито: ${data.kills}  ·  Лучшая серия: ${data.bestCombo}  ·  Обманок: ${data.trapsTriggered}`,
+        uiText('18px', TEXT_COLORS.subtitle),
+      )
+      .setOrigin(0.5);
+
     // Две кнопки в ряд: рестарт слева, «Домой» — справа.
     const halfRow = BUTTON_WIDTH / 2 + BUTTON_GAP / 2;
 
@@ -92,6 +104,7 @@ export class EndScreen {
       subtitleText,
       scoreText,
       bestText,
+      statsText,
       restartButton,
       homeButton,
     ]);
