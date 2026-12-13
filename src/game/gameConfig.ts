@@ -35,7 +35,6 @@ export const BOSS_WORD_MAX_LEN = 8;
 export const BOSS_WAVE_MINIONS = 1;
 
 export const MONSTER_SPAWN_Y = 100;
-export const BASE_Y = 520; // монстр дошёл до базы
 /** За сколько пикселей до базы включается предупреждение. */
 export const BASE_DANGER_DISTANCE = 120;
 export const SPAWN_COOLDOWN_MS = 900;

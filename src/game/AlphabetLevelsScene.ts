@@ -124,17 +124,19 @@ export class AlphabetLevelsScene extends Phaser.Scene {
   private drawGrid(): void {
     const { width } = this.scale;
     const levels = this.levels();
-    const rows = Math.ceil(levels.length / GRID_COLS);
-    const gridWidth = GRID_COLS * TILE_SIZE + (GRID_COLS - 1) * TILE_GAP;
+    const columns = width < 700 ? 5 : GRID_COLS;
+    const gridCenterY = width < 700 ? 550 : GRID_CENTER_Y;
+    const rows = Math.ceil(levels.length / columns);
+    const gridWidth = columns * TILE_SIZE + (columns - 1) * TILE_GAP;
     const gridHeight = rows * TILE_SIZE + (rows - 1) * TILE_GAP;
     const gridLeft = width / 2 - gridWidth / 2;
-    const gridTop = GRID_CENTER_Y - gridHeight / 2;
+    const gridTop = gridCenterY - gridHeight / 2;
 
     for (const levelConfig of levels) {
       const level = levelConfig.id;
       const index = level - 1;
-      const col = index % GRID_COLS;
-      const row = Math.floor(index / GRID_COLS);
+      const col = index % columns;
+      const row = Math.floor(index / columns);
       const x = gridLeft + TILE_SIZE / 2 + col * (TILE_SIZE + TILE_GAP);
       const y = gridTop + TILE_SIZE / 2 + row * (TILE_SIZE + TILE_GAP);
 

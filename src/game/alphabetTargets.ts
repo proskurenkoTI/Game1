@@ -10,8 +10,6 @@ import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 
 /** Откуда стартует плашка — чуть выше верхнего края поля. */
 export const TARGET_SPAWN_Y = -40;
-/** Ниже этой линии цель считается упущенной и исчезает. */
-export const TARGET_MISS_Y = 552;
 
 const MIN_X = 90;
 const MAX_X_MARGIN = 90;
@@ -75,10 +73,14 @@ export function createTarget(
 }
 
 /** Шаг цели вниз за delta миллисекунд. true — цель ушла за нижнюю черту. */
-export function stepTarget(target: AlphabetTarget, delta: number): boolean {
+export function stepTarget(
+  target: AlphabetTarget,
+  delta: number,
+  missY: number,
+): boolean {
   target.y += (target.speed * delta) / 1000;
   target.container.y = target.y;
-  return target.y >= TARGET_MISS_Y;
+  return target.y >= missY;
 }
 
 /** true, если набранный префикс начинает цель. */

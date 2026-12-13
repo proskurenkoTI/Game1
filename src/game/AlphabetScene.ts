@@ -279,9 +279,10 @@ export class AlphabetScene extends Phaser.Scene {
   }
 
   private stepTargets(delta: number): void {
+    const missY = this.scale.height - 80;
     const fallen: AlphabetTarget[] = [];
     for (const target of this.targets) {
-      if (stepTarget(target, delta)) fallen.push(target);
+      if (stepTarget(target, delta, missY)) fallen.push(target);
     }
     for (const target of fallen) this.dropTarget(target);
   }

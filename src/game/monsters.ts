@@ -14,7 +14,6 @@
  */
 import Phaser from 'phaser';
 import {
-  BASE_Y,
   MONSTER_EMOJIS,
   MONSTER_SPAWN_Y,
   fallSpeedFor,
@@ -373,7 +372,7 @@ export function demoteShield(monster: Monster): void {
 }
 
 /** Шаг монстра вниз за delta миллисекунд. true — монстр дошёл до базы. */
-export function stepMonster(monster: Monster, delta: number): boolean {
+export function stepMonster(monster: Monster, delta: number, baseY: number): boolean {
   monster.y += (monster.speed * delta) / 1000;
   monster.container.y = monster.y;
 
@@ -399,7 +398,7 @@ export function stepMonster(monster: Monster, delta: number): boolean {
     }
   }
 
-  return monster.y >= BASE_Y;
+  return monster.y >= baseY;
 }
 
 /** true, если набранный префикс начинает слово монстра. */

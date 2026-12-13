@@ -2,7 +2,6 @@
  * Кратковременная обратная связь: всплывающие очки, баннер волны, вспышки камеры.
  */
 import Phaser from 'phaser';
-import { BASE_Y } from './gameConfig';
 import { TEXT_COLORS, uiText } from './theme';
 
 const FLOATING_DEPTH = 30;
@@ -35,11 +34,11 @@ export class Feedback {
       return;
     }
 
-    const { width } = this.scene.scale;
+    const { width, height } = this.scene.scale;
     this.baseWarning = this.scene.add
       .text(
         width / 2,
-        BASE_Y - 90,
+        height - 210,
         '⚠️ База под угрозой',
         uiText('24px', TEXT_COLORS.danger, true),
       )

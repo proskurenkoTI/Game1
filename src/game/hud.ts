@@ -5,7 +5,6 @@
 import Phaser from 'phaser';
 import type { DefenseBonusKind } from './defenseBonuses';
 import { MAX_LIVES, START_LIVES } from './gameConfig';
-import { INPUT_LINE_Y } from './typingInput';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
@@ -45,7 +44,6 @@ const HUD_DEPTH = 5;
 const SIDE_MARGIN = 24;
 const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220]; // волна, осталось, жизни, серия, счёт, бонусы, событие
 
-const ABILITY_WIDTH = 96;
 const ABILITY_HEIGHT = 42;
 const ABILITY_GAP = 8;
 const ABILITY_Y = 24;
@@ -76,8 +74,12 @@ export class Hud {
   private abilityLevelTexts: Phaser.GameObjects.Text[] = [];
 
   constructor(scene: Phaser.Scene, options: HudOptions) {
-    const { width } = scene.scale;
+    const { width, height } = scene.scale;
     const rightX = width - SIDE_MARGIN;
+    const portrait = height > width;
+    const abilityWidth = width < 420 ? 72 : width < 600 ? 84 : 96;
+    const abilityGap = width < 420 ? 4 : 8;
+    const abilityY = portrait ? height - 100 : ABILITY_Y;
 
     // ── Левая сторона: кнопки ──────────────────────────────────────
 
@@ -99,21 +101,21 @@ export class Hud {
 
     // ── Панель способностей сверху по центру ───────────────────────
     const totalWidth =
-      ABILITY_SLOTS.length * ABILITY_WIDTH +
-      (ABILITY_SLOTS.length - 1) * ABILITY_GAP;
-    const startX = width / 2 - totalWidth / 2 + ABILITY_WIDTH / 2;
+      ABILITY_SLOTS.length * abilityWidth +
+      (ABILITY_SLOTS.length - 1) * abilityGap;
+    const startX = width / 2 - totalWidth / 2 + abilityWidth / 2;
 
     ABILITY_SLOTS.forEach((slot, index) => {
-      const x = startX + index * (ABILITY_WIDTH + ABILITY_GAP);
-      const container = scene.add.container(x, ABILITY_Y).setDepth(HUD_DEPTH);
+      const x = startX + index * (abilityWidth + abilityGap);
+      const container = scene.add.container(x, abilityY).setDepth(HUD_DEPTH);
       const background = scene.add
-        .rectangle(0, 0, ABILITY_WIDTH, ABILITY_HEIGHT, SHAPE_COLORS.panel, 0.82)
+        .rectangle(0, 0, abilityWidth, ABILITY_HEIGHT, SHAPE_COLORS.panel, 0.82)
         .setStrokeStyle(1, SHAPE_COLORS.line);
       const icon = scene.add
-        .text(-28, 0, slot.icon, { fontSize: '20px' })
+        .text(-abilityWidth / 2 + 18, 0, slot.icon, { fontSize: '20px' })
         .setOrigin(0.5);
       const levelText = scene.add
-        .text(28, 0, '0/5', uiText('14px', TEXT_COLORS.muted, true))
+        .text(abilityWidth / 2 - 18, 0, '0/5', uiText('14px', TEXT_COLORS.muted, true))
         .setOrigin(0.5);
 
       container.add([background, icon, levelText]);
@@ -173,7 +175,7 @@ export class Hud {
     // верхняя часть поля остаётся свободной.
 
     scene.add
-      .text(rightX, INPUT_LINE_Y, PAUSE_HINT, uiText('14px', TEXT_COLORS.hint))
+      .text(rightX, height - 50, PAUSE_HINT, uiText('14px', TEXT_COLORS.hint))
       .setOrigin(1, 0.5);
   }
 

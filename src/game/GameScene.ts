@@ -3,7 +3,6 @@ import {
   BOMB_RADIUS,
   BOMB_RADIUS_PER_LEVEL,
   BASE_DANGER_DISTANCE,
-  BASE_Y,
   BONUS_INTERVAL_WAVES,
   BOSS_BONUS_SCORE,
   BOSS_EVERY_WAVES,
@@ -105,6 +104,7 @@ export class GameScene extends Phaser.Scene {
   private runStartedAt = 0;
   private waveEvent: WaveEvent | null = null;
   private baseStage: BaseStage | null = null;
+  private baseY = 0;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -146,6 +146,7 @@ export class GameScene extends Phaser.Scene {
     this.runStartedAt = 0;
     this.waveEvent = null;
     this.baseStage = null;
+    this.baseY = 0;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -160,7 +161,11 @@ export class GameScene extends Phaser.Scene {
     this.feedback = new Feedback(this);
     this.typing = new TypingInput(this, { allowSpace: true });
     this.typing.onChange = () => this.refreshAllWords();
-    this.baseStage = createBase(this);
+    this.baseY =
+      this.scale.height > this.scale.width
+        ? this.scale.height - 200
+        : this.scale.height - 120;
+    this.baseStage = createBase(this, this.baseY);
     this.updateBaseVisual();
     this.setupInput();
     // Рестарт партии («Ещё» на экране итогов) не должен показывать инструкцию.
@@ -399,8 +404,8 @@ export class GameScene extends Phaser.Scene {
   private stepMonsters(delta: number): void {
     const reached: Monster[] = [];
     for (const m of this.monsters) {
-      stepMonster(m, delta);
-      if (m.y >= BASE_Y) reached.push(m);
+      stepMonster(m, delta, this.baseY);
+      if (m.y >= this.baseY) reached.push(m);
     }
     for (const m of reached) this.monsterReachedBase(m);
     this.updateBaseDanger();
@@ -408,7 +413,7 @@ export class GameScene extends Phaser.Scene {
 
   private updateBaseDanger(): void {
     const danger = this.monsters.some(
-      (monster) => !monster.isTrap && monster.y >= BASE_Y - BASE_DANGER_DISTANCE,
+      (monster) => !monster.isTrap && monster.y >= this.baseY - BASE_DANGER_DISTANCE,
     );
     if (danger === this.baseDangerActive) return;
 
@@ -586,7 +591,7 @@ export class GameScene extends Phaser.Scene {
     if (this.lives >= MAX_LIVES) {
       this.feedback.floatingText(
         this.scale.width / 2,
-        BASE_Y - 60,
+        this.baseY - 60,
         'Жизней уже максимум',
         TEXT_COLORS.muted,
       );
@@ -634,7 +639,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (monster.isTrap) {
-      this.feedback.floatingText(monster.x, BASE_Y - 20, 'Обманка прошла', TEXT_COLORS.muted);
+      this.feedback.floatingText(monster.x, this.baseY - 20, 'Обманка прошла', TEXT_COLORS.muted);
       this.removeMonster(monster);
       return;
     }
@@ -645,7 +650,7 @@ export class GameScene extends Phaser.Scene {
       this.scoreKeeper.breakCombo();
       this.feedback.shieldFlash();
       playShieldBlock();
-      this.feedback.floatingText(monster.x, BASE_Y - 20, '🛡️ Щит базы выдержал', TEXT_COLORS.accent);
+      this.feedback.floatingText(monster.x, this.baseY - 20, '🛡️ Щит базы выдержал', TEXT_COLORS.accent);
       this.removeMonster(monster);
       return;
     }
@@ -655,7 +660,7 @@ export class GameScene extends Phaser.Scene {
     this.updateBaseVisual();
     this.feedback.dangerFlash();
     playDamage();
-    this.feedback.floatingText(monster.x, BASE_Y - 20, '−1 жизнь', TEXT_COLORS.danger);
+    this.feedback.floatingText(monster.x, this.baseY - 20, '−1 жизнь', TEXT_COLORS.danger);
     this.removeMonster(monster);
 
     if (this.lives <= 0) {
@@ -773,7 +778,7 @@ export class GameScene extends Phaser.Scene {
       case 'chain':
         this.feedback.floatingText(
           centerX,
-          BASE_Y - 100,
+          this.baseY - 100,
           `⚡ Цепная реакция: ур. ${level}`,
           TEXT_COLORS.accent,
         );
@@ -782,7 +787,7 @@ export class GameScene extends Phaser.Scene {
         this.refillShields(true);
         this.feedback.floatingText(
           centerX,
-          BASE_Y - 100,
+          this.baseY - 100,
           `🛠️ Инженер базы: ур. ${level}`,
           TEXT_COLORS.accent,
         );
@@ -790,7 +795,7 @@ export class GameScene extends Phaser.Scene {
       case 'bombardier':
         this.feedback.floatingText(
           centerX,
-          BASE_Y - 100,
+          this.baseY - 100,
           `💣 Бомбардир: ур. ${level}`,
           TEXT_COLORS.accent,
         );
@@ -799,7 +804,7 @@ export class GameScene extends Phaser.Scene {
         this.scoreKeeper.setComboMasterLevel(level);
         this.feedback.floatingText(
           centerX,
-          BASE_Y - 100,
+          this.baseY - 100,
           `🔥 Комбо-мастер: ур. ${level}`,
           TEXT_COLORS.accent,
         );

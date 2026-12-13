@@ -36,9 +36,9 @@ export interface TypingInputOptions {
   extraChars?: string;
 }
 
-export const INPUT_LINE_Y = 590;
 const INPUT_TEXT_X = 28;
 const INPUT_BOX_HEIGHT = 44;
+const INPUT_BOTTOM_MARGIN = 50;
 const CURSOR_GAP = 2;
 const CURSOR_BLINK_MS = 500;
 
@@ -63,18 +63,24 @@ export class TypingInput {
       `^[${this.keepCase ? letters : DEFAULT_ALLOWED}${escapeCharClass(extra)}]$`,
     );
 
-    const { width } = scene.scale;
+    const { width, height } = scene.scale;
+    const inputLineY = height - INPUT_BOTTOM_MARGIN;
 
     scene.add
-      .rectangle(width / 2, INPUT_LINE_Y, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.panel)
+      .rectangle(width / 2, inputLineY, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.panel)
       .setStrokeStyle(1, SHAPE_COLORS.line);
 
     this.inputText = scene.add
-      .text(INPUT_TEXT_X, INPUT_LINE_Y, '> ', monoText('24px', TEXT_COLORS.primary))
+      .text(INPUT_TEXT_X, inputLineY, '> ', monoText('24px', TEXT_COLORS.primary))
       .setOrigin(0, 0.5);
 
     this.cursorText = scene.add
-      .text(INPUT_TEXT_X + this.inputText.width, INPUT_LINE_Y, '|', monoText('24px', TEXT_COLORS.accent))
+      .text(
+        INPUT_TEXT_X + this.inputText.width,
+        inputLineY,
+        '|',
+        monoText('24px', TEXT_COLORS.accent),
+      )
       .setOrigin(0, 0.5);
 
     scene.tweens.add({

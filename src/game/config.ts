@@ -8,11 +8,15 @@ import { SettingsScene } from './SettingsScene';
 import { getCanvasBackground } from './theme';
 
 export function createGame(parent: string): Phaser.Game {
+  const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth && window.innerWidth <= 800;
+  const width = portrait ? 540 : 960;
+  const height = portrait ? 960 : 640;
+
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
     parent,
-    width: 960,
-    height: 640,
+    width,
+    height,
     backgroundColor: getCanvasBackground(),
     scene: [MenuScene, SettingsScene, RecordsScene, GameScene, AlphabetLevelsScene, AlphabetScene],
     scale: {
