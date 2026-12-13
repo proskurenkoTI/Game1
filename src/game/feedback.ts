@@ -149,11 +149,6 @@ export class Feedback {
     this.scene.cameras.main.flash(200, 80, 255, 140);
   }
 
-  /** Голубая вспышка — сработала заморозка. */
-  freezeFlash(): void {
-    this.scene.cameras.main.flash(220, 120, 190, 255);
-  }
-
   /** Обновление щитов базы после волны. */
   shieldRefresh(): void {
     const { width } = this.scene.scale;

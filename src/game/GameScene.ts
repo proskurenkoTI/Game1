@@ -9,8 +9,6 @@ import {
   BOSS_EVERY_WAVES,
   BOSS_WAVE_MINIONS,
   ENGINEER_SHIELD_MAX,
-  FREEZE_DURATION_MS,
-  ICE_HEART_TRIGGER_KILLS,
   MAX_LIVES,
   START_LIVES,
 } from './gameConfig';
@@ -36,7 +34,6 @@ import {
   playDamage,
   playDefeat,
   playExplosion,
-  playFreeze,
   playHeal,
   playKill,
   playPause,
@@ -241,33 +238,6 @@ export class GameScene extends Phaser.Scene {
 
   // ── Пауза ─────────────────────────────────────────────────────────
 
-  private triggerIceHeart(source: Monster): void {
-    const level = this.bonusLevels.iceHeart;
-    if (level <= 0) return;
-
-    const targets = this.monsters
-      .filter((monster) => monster !== source && !monster.isTrap)
-      .sort((a, b) => b.y - a.y);
-    if (targets.length === 0) return;
-
-    // 1 уровень — 20% ближайших к базе, 5 уровень — все.
-    const count = Math.max(1, Math.ceil((targets.length * level) / 5));
-    const frozenUntil = this.time.now + FREEZE_DURATION_MS;
-    for (const monster of targets.slice(0, count)) {
-      monster.frozenUntil = frozenUntil;
-      monster.emoji.setTint(0x7dd3fc);
-    }
-
-    this.feedback.freezeFlash();
-    this.feedback.floatingText(
-      this.scale.width / 2,
-      220,
-      `❄️ Ледяное сердце: ${count}/${targets.length}`,
-      TEXT_COLORS.accent,
-    );
-    playFreeze();
-  }
-
   private shieldCapacity(): number {
     const level = this.bonusLevels.engineer;
     if (level >= 5) return ENGINEER_SHIELD_MAX;
@@ -426,14 +396,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private stepMonsters(delta: number): void {
-    const now = this.time.now;
     const reached: Monster[] = [];
     for (const m of this.monsters) {
-      if (m.frozenUntil > now) continue;
-      if (m.frozenUntil > 0) {
-        m.frozenUntil = 0;
-        m.emoji.clearTint();
-      }
       stepMonster(m, delta);
       if (m.y >= BASE_Y) reached.push(m);
     }
@@ -483,9 +447,6 @@ export class GameScene extends Phaser.Scene {
     if (!chained) {
       this.typing.clear();
       this.applyChainReaction(monster);
-      if (this.bonusLevels.iceHeart > 0 && this.kills % ICE_HEART_TRIGGER_KILLS === 0) {
-        this.triggerIceHeart(monster);
-      }
     }
     this.removeMonster(monster);
 
@@ -812,14 +773,6 @@ export class GameScene extends Phaser.Scene {
           TEXT_COLORS.accent,
         );
         break;
-      case 'iceHeart':
-        this.feedback.floatingText(
-          centerX,
-          BASE_Y - 100,
-          `❄️ Ледяное сердце: ур. ${level}`,
-          TEXT_COLORS.accent,
-        );
-        break;
       case 'engineer':
         this.refillShields(true);
         this.feedback.floatingText(
@@ -900,21 +853,7 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.monsters) refreshWord(m, typed);
   }
 
-  /** Компактная строка уровней способностей для HUD. */
-  private abilitySummary(): string {
-    const parts: string[] = [];
-    const add = (icon: string, kind: keyof DefenseBonusLevels) => {
-      const level = this.bonusLevels[kind];
-      if (level > 0) parts.push(`${icon}${level}`);
-    };
-    add('⚡', 'chain');
-    add('❄️', 'iceHeart');
-    add('🛠️', 'engineer');
-    add('💣', 'bombardier');
-    add('🔥', 'comboMaster');
-    return parts.join(' · ');
-  }
-
+  /** Дополнительные данные HUD. */
   private takeSnapshot(): HudSnapshot {
     return {
       wave: this.waveRunner.wave,
@@ -926,8 +865,10 @@ export class GameScene extends Phaser.Scene {
       score: this.scoreKeeper.score,
       baseShield: this.baseShieldCharges,
       scoreMultiplier: this.scoreKeeper.scoreMultiplier,
-      event: this.waveEvent?.title ?? '',
-      abilities: this.abilitySummary(),
+      event: this.waveEvent
+        ? `Событие: ${this.waveEvent.title}`
+        : 'Событие: обычная волна',
+      abilityLevels: { ...this.bonusLevels },
     };
   }
 }

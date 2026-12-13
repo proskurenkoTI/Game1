@@ -4,7 +4,6 @@
  */
 export type DefenseBonusKind =
   | 'chain'
-  | 'iceHeart'
   | 'engineer'
   | 'bombardier'
   | 'comboMaster';
@@ -28,11 +27,6 @@ const DEFINITIONS: Omit<DefenseBonus, 'level'>[] = [
     description: 'Убирает буквы у ближайшей цели',
   },
   {
-    kind: 'iceHeart',
-    title: '❄️ Ледяное сердце',
-    description: 'Автоматически замораживает монстров после серии убийств',
-  },
-  {
     kind: 'engineer',
     title: '🛠️ Инженер базы',
     description: 'Больше щитов и их обновление',
@@ -52,7 +46,6 @@ const DEFINITIONS: Omit<DefenseBonus, 'level'>[] = [
 export function createDefenseBonusLevels(): DefenseBonusLevels {
   return {
     chain: 0,
-    iceHeart: 0,
     engineer: 0,
     bombardier: 0,
     comboMaster: 0,

@@ -57,8 +57,6 @@ export interface Monster {
   /** Значок «меня прикрывает щит», скрыт, пока щит жив. */
   shieldBadge: Phaser.GameObjects.Text;
   firstTypedAt: number | null;
-  /** До какого игрового времени монстр заморожен. */
-  frozenUntil: number;
 
   // ── Поведение особых типов ────────────────────────────────────────
   /** Прыгун: куда и когда смещаться. */
@@ -286,7 +284,6 @@ export function createMonster(
     wordText,
     shieldBadge,
     firstTypedAt: null,
-    frozenUntil: 0,
     targetX: x,
     jumpTimer: JUMP_INTERVAL_MS,
     phaseTimer: GHOST_VISIBLE_MS,

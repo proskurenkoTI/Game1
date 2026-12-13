@@ -3,9 +3,10 @@
  * Модуль только рисует состояние — ничего о нём не решает.
  */
 import Phaser from 'phaser';
+import type { DefenseBonusKind } from './defenseBonuses';
 import { MAX_LIVES, START_LIVES } from './gameConfig';
 import { INPUT_LINE_Y } from './typingInput';
-import { TEXT_COLORS, uiText } from './theme';
+import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
 export interface HudSnapshot {
@@ -22,10 +23,10 @@ export interface HudSnapshot {
   baseShield: number;
   /** Множитель очков от бонусов. */
   scoreMultiplier: number;
-  /** Активное событие волны, если есть. */
+  /** Активное событие волны. */
   event: string;
-  /** Компактная строка уровней способностей. */
-  abilities: string;
+  /** Уровни прокачиваемых способностей. */
+  abilityLevels: Record<DefenseBonusKind, number>;
 }
 
 export interface HudOptions {
@@ -42,7 +43,19 @@ const HEART_LOST = '🖤';
 const HUD_DEPTH = 5;
 
 const SIDE_MARGIN = 24;
-const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220, 252]; // волна, осталось, жизни, серия, счёт, бонусы, событие, способности
+const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220]; // волна, осталось, жизни, серия, счёт, бонусы, событие
+
+const ABILITY_WIDTH = 96;
+const ABILITY_HEIGHT = 42;
+const ABILITY_GAP = 8;
+const ABILITY_Y = 24;
+
+const ABILITY_SLOTS: { kind: DefenseBonusKind; icon: string }[] = [
+  { kind: 'chain', icon: '⚡' },
+  { kind: 'engineer', icon: '🛠️' },
+  { kind: 'bombardier', icon: '💣' },
+  { kind: 'comboMaster', icon: '🔥' },
+];
 
 const BUTTON_SIZE = 48;
 const BUTTON_Y = 44;
@@ -59,7 +72,8 @@ export class Hud {
   private scoreText!: Phaser.GameObjects.Text;
   private bonusText!: Phaser.GameObjects.Text;
   private eventText!: Phaser.GameObjects.Text;
-  private abilitiesText!: Phaser.GameObjects.Text;
+  private abilityContainers: Phaser.GameObjects.Container[] = [];
+  private abilityLevelTexts: Phaser.GameObjects.Text[] = [];
 
   constructor(scene: Phaser.Scene, options: HudOptions) {
     const { width } = scene.scale;
@@ -82,6 +96,30 @@ export class Hud {
       height: BUTTON_SIZE,
       onPress: options.onPause,
     }).setDepth(HUD_DEPTH);
+
+    // ── Панель способностей сверху по центру ───────────────────────
+    const totalWidth =
+      ABILITY_SLOTS.length * ABILITY_WIDTH +
+      (ABILITY_SLOTS.length - 1) * ABILITY_GAP;
+    const startX = width / 2 - totalWidth / 2 + ABILITY_WIDTH / 2;
+
+    ABILITY_SLOTS.forEach((slot, index) => {
+      const x = startX + index * (ABILITY_WIDTH + ABILITY_GAP);
+      const container = scene.add.container(x, ABILITY_Y).setDepth(HUD_DEPTH);
+      const background = scene.add
+        .rectangle(0, 0, ABILITY_WIDTH, ABILITY_HEIGHT, SHAPE_COLORS.panel, 0.82)
+        .setStrokeStyle(1, SHAPE_COLORS.line);
+      const icon = scene.add
+        .text(-28, 0, slot.icon, { fontSize: '20px' })
+        .setOrigin(0.5);
+      const levelText = scene.add
+        .text(28, 0, '0/5', uiText('14px', TEXT_COLORS.muted, true))
+        .setOrigin(0.5);
+
+      container.add([background, icon, levelText]);
+      this.abilityContainers.push(container);
+      this.abilityLevelTexts.push(levelText);
+    });
 
     // ── Правая сторона: статистика столбцом ─────────────────────────
 
@@ -121,12 +159,12 @@ export class Hud {
       .setDepth(HUD_DEPTH);
 
     this.eventText = scene.add
-      .text(rightX, RIGHT_TEXT_Y[6], '', uiText('14px', TEXT_COLORS.hint))
-      .setOrigin(1, 0)
-      .setDepth(HUD_DEPTH);
-
-    this.abilitiesText = scene.add
-      .text(rightX, RIGHT_TEXT_Y[7], '', uiText('16px', TEXT_COLORS.accent, true))
+      .text(
+        rightX,
+        RIGHT_TEXT_Y[6],
+        'Событие: обычная волна',
+        uiText('14px', TEXT_COLORS.hint),
+      )
       .setOrigin(1, 0)
       .setDepth(HUD_DEPTH);
 
@@ -163,6 +201,15 @@ export class Hud {
     }
     this.bonusText.setText(bonuses.join('  ·  '));
     this.eventText.setText(snapshot.event);
-    this.abilitiesText.setText(snapshot.abilities);
+
+    ABILITY_SLOTS.forEach((slot, index) => {
+      const level = snapshot.abilityLevels[slot.kind];
+      const unlocked = level > 0;
+      this.abilityLevelTexts[index].setText(`${level}/5`);
+      this.abilityLevelTexts[index].setColor(
+        unlocked ? TEXT_COLORS.accent : TEXT_COLORS.muted,
+      );
+      this.abilityContainers[index].setAlpha(unlocked ? 1 : 0.45);
+    });
   }
 }

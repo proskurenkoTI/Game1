@@ -52,15 +52,6 @@ export class HowToPlayScreen {
       .text(width / 2, centerY + 82, LEGEND, uiText('16px', TEXT_COLORS.hint))
       .setOrigin(0.5);
 
-    const abilityText = scene.add
-      .text(
-        width / 2,
-        centerY + 106,
-        '❄️ Ледяное сердце срабатывает автоматически после серии убийств',
-        uiText('16px', TEXT_COLORS.accent),
-      )
-      .setOrigin(0.5);
-
     const button = createButton(scene, width / 2, centerY + 148, {
       label: BUTTON_LABEL,
       width: BUTTON_WIDTH,
@@ -69,7 +60,7 @@ export class HowToPlayScreen {
     });
 
     // Порядок важен: overlay первым, кнопка последней — иначе клик не дойдёт.
-    this.container.add([overlay, titleText, ...rules, legendText, abilityText, button]);
+    this.container.add([overlay, titleText, ...rules, legendText, button]);
   }
 
   destroy(): void {
