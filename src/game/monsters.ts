@@ -47,6 +47,7 @@ export interface Monster {
   y: number;
   speed: number;
   container: Phaser.GameObjects.Container;
+  emoji: Phaser.GameObjects.Text;
   wordText: Phaser.GameObjects.Text;
   /** Значок «меня прикрывает щит», скрыт, пока щит жив. */
   shieldBadge: Phaser.GameObjects.Text;
@@ -92,8 +93,12 @@ const RARE_POOL: { kind: MonsterKind; fromWave: number }[] = [
 
 const GHOST_VISIBLE_MS = 2200;
 const GHOST_HIDDEN_MS = 1100;
-const GHOST_HIDDEN_ALPHA = 0.12;
+const GHOST_HIDDEN_ALPHA = 0.35;
 const JUMP_INTERVAL_MS = 1400;
+
+function randomMonsterEmoji(): string {
+  return MONSTER_EMOJIS[Math.floor(Math.random() * MONSTER_EMOJIS.length)];
+}
 
 function pickKind(config: WaveConfig): MonsterKind {
   if (Math.random() < config.trapChance) return 'trap';
@@ -176,7 +181,7 @@ export function createMonster(
 
   const container = scene.add.container(x, MONSTER_SPAWN_Y);
   const emoji = scene.add
-    .text(0, 0, KIND_EMOJI[kind] ?? MONSTER_EMOJIS[Math.floor(Math.random() * MONSTER_EMOJIS.length)], {
+    .text(0, 0, KIND_EMOJI[kind] ?? randomMonsterEmoji(), {
       fontSize: '40px',
     })
     .setOrigin(0.5);
@@ -220,6 +225,7 @@ export function createMonster(
     y: MONSTER_SPAWN_Y,
     speed,
     container,
+    emoji,
     wordText,
     shieldBadge,
     firstTypedAt: null,
@@ -295,6 +301,16 @@ export function isShielded(monster: Monster): boolean {
   return monster.shieldedBy !== null;
 }
 
+/**
+ * Щит, которому не досталось цели, не должен выглядеть как щит:
+ * иначе игрок ждёт защиты, которой нет.
+ */
+export function demoteShield(monster: Monster): void {
+  monster.kind = 'normal';
+  monster.emoji.setText(randomMonsterEmoji());
+  monster.shieldBadge.setVisible(false);
+}
+
 /** Шаг монстра вниз за delta миллисекунд. true — монстр дошёл до базы. */
 export function stepMonster(monster: Monster, delta: number): boolean {
   monster.y += (monster.speed * delta) / 1000;
@@ -357,7 +373,8 @@ export function refreshWord(monster: Monster, typed: string): void {
 
   if (active) {
     monster.wordText.setText(monster.word.slice(typed.length));
-    monster.wordText.setColor(TEXT_COLORS.accent);
+    // Обманку не перекрашиваем в «обычную» цель даже при частичном наборе.
+    monster.wordText.setColor(monster.isTrap ? TEXT_COLORS.trap : TEXT_COLORS.accent);
   } else {
     monster.wordText.setText(monster.label);
     monster.wordText.setColor(idleColor);

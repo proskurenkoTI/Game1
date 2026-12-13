@@ -105,6 +105,24 @@ export class Feedback {
   }
 
   /**
+   * Показать радиус бомбы при появлении: короткое кольцо, которое гаснет,
+   * чтобы игрок заранее видел зону поражения.
+   */
+  bombWarning(x: number, y: number, radius: number): void {
+    const ring = this.scene.add
+      .circle(x, y, radius, 0xffb347, 0.04)
+      .setStrokeStyle(2, 0xffb347, 0.55)
+      .setDepth(4);
+
+    this.scene.tweens.add({
+      targets: ring,
+      alpha: 0,
+      duration: 900,
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  /**
    * Кольцо взрыва бомбы: расходящаяся окружность, показывающая радиус
    * поражения, чтобы игрок понимал, кого зацепило.
    */

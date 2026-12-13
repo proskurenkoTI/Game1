@@ -3,6 +3,7 @@ import { BOMB_RADIUS, BASE_DANGER_DISTANCE, BASE_Y, MAX_LIVES, START_LIVES } fro
 import {
   attachShield,
   createMonster,
+  demoteShield,
   destroyMonster,
   detachProtectedTarget,
   findByPrefix,
@@ -261,7 +262,11 @@ export class GameScene extends Phaser.Scene {
     if (monster.isTrap) {
       playTrapWarning();
     } else if (monster.kind === 'shield') {
-      attachShield(monster, this.monsters);
+      if (!attachShield(monster, this.monsters)) {
+        demoteShield(monster);
+      }
+    } else if (monster.kind === 'bomb') {
+      this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
     }
 
     this.monsters.push(monster);
