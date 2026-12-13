@@ -90,7 +90,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private startGame(): void {
-    this.scene.start('GameScene');
+    this.scene.start('DifficultyScene');
   }
 
   private openAlphabetLevels(): void {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { AlphabetLevelsScene } from './AlphabetLevelsScene';
 import { AlphabetScene } from './AlphabetScene';
+import { DifficultyScene } from './DifficultyScene';
 import { GameScene } from './GameScene';
 import { MenuScene } from './MenuScene';
 import { RecordsScene } from './RecordsScene';
@@ -14,7 +15,7 @@ export function createGame(parent: string): Phaser.Game {
     width: 960,
     height: 640,
     backgroundColor: getCanvasBackground(),
-    scene: [MenuScene, SettingsScene, RecordsScene, GameScene, AlphabetLevelsScene, AlphabetScene],
+    scene: [MenuScene, SettingsScene, RecordsScene, DifficultyScene, GameScene, AlphabetLevelsScene, AlphabetScene],
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

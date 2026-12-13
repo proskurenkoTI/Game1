@@ -20,6 +20,8 @@ export interface HudSnapshot {
   baseShield: number;
   /** Множитель очков от бонусов. */
   scoreMultiplier: number;
+  /** Название выбранной сложности. */
+  difficulty: string;
 }
 
 export interface HudOptions {
@@ -36,7 +38,7 @@ const HEART_LOST = '🖤';
 const HUD_DEPTH = 5;
 
 const SIDE_MARGIN = 24;
-const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188]; // волна, осталось, жизни, серия, счёт, бонусы
+const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220]; // волна, осталось, жизни, серия, счёт, бонусы, сложность
 
 const BUTTON_SIZE = 48;
 const BUTTON_Y = 44;
@@ -52,6 +54,7 @@ export class Hud {
   private comboText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private bonusText!: Phaser.GameObjects.Text;
+  private difficultyText!: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene, options: HudOptions) {
     const { width } = scene.scale;
@@ -112,6 +115,11 @@ export class Hud {
       .setOrigin(1, 0)
       .setDepth(HUD_DEPTH);
 
+    this.difficultyText = scene.add
+      .text(rightX, RIGHT_TEXT_Y[6], '', uiText('14px', TEXT_COLORS.hint))
+      .setOrigin(1, 0)
+      .setDepth(HUD_DEPTH);
+
     // ── Подсказки ───────────────────────────────────────────────────
     // Правила игры показывает стартовый экран инструкции, поэтому
     // верхняя часть поля остаётся свободной.
@@ -144,5 +152,6 @@ export class Hud {
       bonuses.push(`×${snapshot.scoreMultiplier.toFixed(1)} очков`);
     }
     this.bonusText.setText(bonuses.join('  ·  '));
+    this.difficultyText.setText(snapshot.difficulty);
   }
 }
