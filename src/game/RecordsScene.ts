@@ -11,7 +11,7 @@ import {
 } from './defenseStats';
 import { getDailyChallenge, isDailyCompleted } from './dailyChallenge';
 import { getBestScore } from './scoring';
-import { TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
+import { SHAPE_COLORS, TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton } from './uiButton';
 
 const TITLE = 'Рекорды обороны';
@@ -31,11 +31,15 @@ export class RecordsScene extends Phaser.Scene {
   create(): void {
     applyCanvasTheme(this);
 
-    const { width } = this.scale;
+    const { width, height } = this.scale;
     const centerX = width / 2;
     const stats = getDefenseStats();
     const daily = getDailyChallenge();
     const dailyDone = isDailyCompleted();
+
+    this.add
+      .rectangle(width / 2, height / 2, width - 80, height - 80, SHAPE_COLORS.panel, 0.45)
+      .setStrokeStyle(1, SHAPE_COLORS.line);
 
     this.add
       .text(centerX, TITLE_Y, TITLE, uiText('40px', TEXT_COLORS.accent, true))

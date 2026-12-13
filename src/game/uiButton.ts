@@ -11,6 +11,8 @@ export interface ButtonOptions {
   height: number;
   /** Размер подписи, по умолчанию 22px. */
   fontSize?: string;
+  /** Основная заливка или контурная кнопка. */
+  variant?: 'primary' | 'secondary';
   onPress: () => void;
 }
 
@@ -21,8 +23,9 @@ export interface PlaceholderButtonOptions {
   fontSize?: string;
 }
 
-const HOVER_SCALE = 1.06;
+const HOVER_SCALE = 1.035;
 const HOVER_DURATION = 100;
+const PRESS_SCALE = 0.98;
 const PLACEHOLDER_FILL_ALPHA = 0.45;
 
 /** Кликабельная кнопка с hover-анимацией. */
@@ -32,26 +35,71 @@ export function createButton(
   y: number,
   options: ButtonOptions,
 ): Phaser.GameObjects.Container {
+  const primary = options.variant !== 'secondary';
   const button = scene.add.container(x, y);
 
+  const shadow = scene.add
+    .rectangle(0, 5, options.width, options.height, SHAPE_COLORS.shadow, 0.55)
+    .setOrigin(0.5);
+
   const background = scene.add
-    .rectangle(0, 0, options.width, options.height, SHAPE_COLORS.button)
+    .rectangle(
+      0,
+      0,
+      options.width,
+      options.height,
+      primary ? SHAPE_COLORS.button : SHAPE_COLORS.panel,
+      1,
+    )
+    .setStrokeStyle(2, primary ? SHAPE_COLORS.buttonBorder : SHAPE_COLORS.line)
     .setInteractive({ useHandCursor: true });
 
   const label = scene.add
-    .text(0, 0, options.label, uiText(options.fontSize ?? '22px', TEXT_COLORS.onButton, true))
+    .text(
+      0,
+      0,
+      options.label,
+      uiText(
+        options.fontSize ?? '22px',
+        primary ? TEXT_COLORS.onButton : TEXT_COLORS.primary,
+        true,
+      ),
+    )
     .setOrigin(0.5)
     .setAlign('center');
 
-  button.add([background, label]);
+  button.add([shadow, background, label]);
 
-  background.on('pointerdown', options.onPress);
-  background.on('pointerover', () =>
-    scene.tweens.add({ targets: button, scale: HOVER_SCALE, duration: HOVER_DURATION }),
-  );
-  background.on('pointerout', () =>
-    scene.tweens.add({ targets: button, scale: 1, duration: HOVER_DURATION }),
-  );
+  background.on('pointerdown', () => {
+    scene.tweens.add({ targets: button, scale: PRESS_SCALE, duration: 55 });
+    options.onPress();
+  });
+  background.on('pointerover', () => {
+    background.setFillStyle(
+      primary ? SHAPE_COLORS.buttonHover : SHAPE_COLORS.panelAlt,
+      1,
+    );
+    background.setStrokeStyle(
+      2,
+      primary ? SHAPE_COLORS.buttonBorder : SHAPE_COLORS.buttonBorder,
+    );
+    scene.tweens.add({
+      targets: button,
+      scale: HOVER_SCALE,
+      duration: HOVER_DURATION,
+    });
+  });
+  background.on('pointerout', () => {
+    background.setFillStyle(
+      primary ? SHAPE_COLORS.button : SHAPE_COLORS.panel,
+      1,
+    );
+    background.setStrokeStyle(
+      2,
+      primary ? SHAPE_COLORS.buttonBorder : SHAPE_COLORS.line,
+    );
+    scene.tweens.add({ targets: button, scale: 1, duration: HOVER_DURATION });
+  });
 
   return button;
 }
@@ -69,11 +117,17 @@ export function createPlaceholderButton(
   const button = scene.add.container(x, y);
 
   const background = scene.add
-    .rectangle(0, 0, options.width, options.height, SHAPE_COLORS.button)
+    .rectangle(0, 0, options.width, options.height, SHAPE_COLORS.panelAlt)
+    .setStrokeStyle(2, SHAPE_COLORS.line)
     .setAlpha(PLACEHOLDER_FILL_ALPHA);
 
   const label = scene.add
-    .text(0, 0, options.label, uiText(options.fontSize ?? '22px', TEXT_COLORS.onButton, true))
+    .text(
+      0,
+      0,
+      options.label,
+      uiText(options.fontSize ?? '22px', TEXT_COLORS.muted, true),
+    )
     .setOrigin(0.5)
     .setAlpha(PLACEHOLDER_FILL_ALPHA);
 

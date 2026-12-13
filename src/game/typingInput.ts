@@ -67,8 +67,13 @@ export class TypingInput {
     const inputLineY = height - INPUT_BOTTOM_MARGIN;
 
     scene.add
-      .rectangle(width / 2, inputLineY, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.panel)
-      .setStrokeStyle(1, SHAPE_COLORS.line);
+      .rectangle(width / 2, inputLineY + 4, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.shadow, 0.55)
+      .setDepth(-1);
+
+    scene.add
+      .rectangle(width / 2, inputLineY, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.panelAlt)
+      .setStrokeStyle(2, SHAPE_COLORS.line)
+      .setDepth(0);
 
     this.inputText = scene.add
       .text(INPUT_TEXT_X, inputLineY, '> ', monoText('24px', TEXT_COLORS.primary))

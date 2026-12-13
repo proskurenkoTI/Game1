@@ -8,7 +8,7 @@
  */
 import Phaser from 'phaser';
 import { isSoundEnabled, setSoundEnabled } from './sound';
-import { TEXT_COLORS, applyCanvasTheme, getTheme, toggleTheme, uiText } from './theme';
+import { SHAPE_COLORS, TEXT_COLORS, applyCanvasTheme, getTheme, toggleTheme, uiText } from './theme';
 import { createButton } from './uiButton';
 
 const TITLE = 'Настройки';
@@ -29,8 +29,12 @@ export class SettingsScene extends Phaser.Scene {
   create(): void {
     applyCanvasTheme(this);
 
-    const { width } = this.scale;
+    const { width, height } = this.scale;
     const centerX = width / 2;
+
+    this.add
+      .rectangle(width / 2, height / 2, width - 120, height - 90, SHAPE_COLORS.panel, 0.45)
+      .setStrokeStyle(1, SHAPE_COLORS.line);
 
     this.add
       .text(centerX, TITLE_Y, TITLE, uiText('44px', TEXT_COLORS.accent, true))

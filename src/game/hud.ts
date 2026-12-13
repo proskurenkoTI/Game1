@@ -125,6 +125,12 @@ export class Hud {
 
     // ── Правая сторона: статистика столбцом ─────────────────────────
 
+    scene.add
+      .rectangle(width - 12, 10, 228, 250, SHAPE_COLORS.panel, 0.55)
+      .setOrigin(1, 0)
+      .setStrokeStyle(1, SHAPE_COLORS.line)
+      .setDepth(HUD_DEPTH - 1);
+
     this.waveText = scene.add
       .text(rightX, RIGHT_TEXT_Y[0], 'Волна 1', uiText('24px', TEXT_COLORS.primary, true))
       .setOrigin(1, 0)
