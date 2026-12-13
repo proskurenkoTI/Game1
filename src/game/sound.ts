@@ -150,3 +150,10 @@ export function playShieldBlock(): void {
   playTone(1200, 0.06, 'square', 0.08);
   playTone(1800, 0.04, 'sine', 0.06, 0.03);
 }
+
+/** Появление события волны: короткий восходящий аккорд. */
+export function playEvent(): void {
+  playTone(520, 0.1, 'triangle', 0.12);
+  playTone(780, 0.12, 'triangle', 0.12, 0.1);
+  playTone(1040, 0.18, 'triangle', 0.1, 0.22);
+}

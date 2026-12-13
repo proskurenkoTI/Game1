@@ -89,6 +89,46 @@ export class Feedback {
     });
   }
 
+  /** Крупный баннер события: появляется по центру примерно на секунду. */
+  eventBanner(title: string, description: string): void {
+    const { width, height } = this.scene.scale;
+    const centerY = height / 2;
+    const container = this.scene.add.container(width / 2, centerY).setDepth(35);
+
+    const titleText = this.scene.add
+      .text(0, -18, title.toUpperCase(), uiText('58px', TEXT_COLORS.accent, true))
+      .setOrigin(0.5)
+      .setScale(0.72)
+      .setAlpha(0);
+
+    const descriptionText = this.scene.add
+      .text(0, 44, description, uiText('20px', TEXT_COLORS.subtitle))
+      .setOrigin(0.5)
+      .setScale(0.9)
+      .setAlpha(0);
+
+    container.add([titleText, descriptionText]);
+
+    this.scene.tweens.add({
+      targets: [titleText, descriptionText],
+      alpha: 1,
+      scale: 1,
+      duration: 180,
+      ease: 'Back.easeOut',
+    });
+
+    this.scene.tweens.add({
+      targets: [titleText, descriptionText],
+      alpha: 0,
+      scale: 1.08,
+      delay: 820,
+      duration: 220,
+      onComplete: () => container.destroy(),
+    });
+
+    this.scene.cameras.main.flash(120, 255, 220, 100);
+  }
+
   /** Резкая красная вспышка — потерян жизнь. */
   dangerFlash(): void {
     this.scene.cameras.main.flash(180, 255, 60, 60);

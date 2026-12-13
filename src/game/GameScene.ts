@@ -34,6 +34,7 @@ import {
   playDamage,
   playDefeat,
   playExplosion,
+  playEvent,
   playHeal,
   playKill,
   playPause,
@@ -695,10 +696,14 @@ export class GameScene extends Phaser.Scene {
     this.bossSpawned = false;
     this.feedback.setBaseDanger(false);
     this.hud.update(this.takeSnapshot());
-    const eventLabel = this.waveEvent ? ` · ${this.waveEvent.title}` : '';
     const bossLabel = wave % BOSS_EVERY_WAVES === 0 ? ' · БОСС' : '';
-    this.feedback.waveBanner(`Волна ${wave}${eventLabel}${bossLabel}`);
-    playWaveStart();
+    if (this.waveEvent) {
+      this.feedback.eventBanner(this.waveEvent.title, this.waveEvent.description);
+      playEvent();
+    } else {
+      this.feedback.waveBanner(`Волна ${wave}${bossLabel}`);
+      playWaveStart();
+    }
   }
 
   /** Полный сброс партии: вызывается кнопкой «Ещё» на экране итогов. */
