@@ -52,7 +52,8 @@ canvas {
 /* ── Мобильные экраны ─────────────────────────────────────────────── */
 
 /* Подгоняем canvas под видимую область: dvh → подстраивается JS при открытии
-   клавиатуры (visualViewport) → игровое поле всегда выше клавиатуры */
+   клавиатуры (visualViewport) → игровое поле всегда выше клавиатуры.
+   Портретная ориентация поддерживается без принудительного поворота. */
 @media (max-width: 800px) {
   #app {
     padding: 0;
@@ -66,41 +67,6 @@ canvas {
     border-radius: 0;
     box-shadow: none;
   }
-}
-
-/* Подсказка поворота: портрет на узких тач-экранах */
-@media (max-width: 700px) and (orientation: portrait) and (hover: none) {
-  #game {
-    display: none;
-  }
-
-  #rotate-hint {
-    display: flex !important;
-  }
-}
-
-.rotate-hint {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: var(--page-bg);
-  color: #f8fafc;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  text-align: center;
-  padding: 24px;
-}
-
-.rotate-hint__icon {
-  font-size: 72px;
-  animation: rotate-device 2.5s ease-in-out infinite;
-}
-
-@keyframes rotate-device {
-  0%, 100% { transform: rotate(0deg); }
-  50%      { transform: rotate(90deg); }
 }
 
 /* Скрытый ввод: физически за экраном, но принимает фокус для открытия
