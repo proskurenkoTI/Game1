@@ -56,7 +56,7 @@ export class HowToPlayScreen {
       .text(
         width / 2,
         centerY + 106,
-        'Tab или ❄️ на HUD — заморозка монстров',
+        '❄️ Ледяное сердце срабатывает автоматически после серии убийств',
         uiText('16px', TEXT_COLORS.accent),
       )
       .setOrigin(0.5);

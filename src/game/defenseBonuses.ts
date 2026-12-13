@@ -30,7 +30,7 @@ const DEFINITIONS: Omit<DefenseBonus, 'level'>[] = [
   {
     kind: 'iceHeart',
     title: '❄️ Ледяное сердце',
-    description: 'Заморозка всё большей доли монстров',
+    description: 'Автоматически замораживает монстров после серии убийств',
   },
   {
     kind: 'engineer',

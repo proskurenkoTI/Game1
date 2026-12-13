@@ -19,6 +19,8 @@ export const BOMB_RADIUS = 240;
 export const BONUS_INTERVAL_WAVES = 2;
 export const ENGINEER_SHIELD_MAX = 3;
 export const FREEZE_DURATION_MS = 3000;
+/** Каждое N-е убийство активирует «Ледяное сердце». */
+export const ICE_HEART_TRIGGER_KILLS = 5;
 export const BOMB_RADIUS_PER_LEVEL = 0.1;
 
 // ── Мини-боссы ────────────────────────────────────────────────────────

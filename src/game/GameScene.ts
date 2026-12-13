@@ -10,6 +10,7 @@ import {
   BOSS_WAVE_MINIONS,
   ENGINEER_SHIELD_MAX,
   FREEZE_DURATION_MS,
+  ICE_HEART_TRIGGER_KILLS,
   MAX_LIVES,
   START_LIVES,
 } from './gameConfig';
@@ -100,7 +101,6 @@ export class GameScene extends Phaser.Scene {
   private bonusScreen: BonusScreen | null = null;
   private waitingForBonus = false;
   private baseShieldCharges = 0;
-  private freezeCharges = 0;
   private bonusLevels: DefenseBonusLevels = createDefenseBonusLevels();
   private bossSpawned = false;
   private bossKills = 0;
@@ -142,7 +142,6 @@ export class GameScene extends Phaser.Scene {
     this.bonusScreen = null;
     this.waitingForBonus = false;
     this.baseShieldCharges = 0;
-    this.freezeCharges = 0;
     this.bonusLevels = createDefenseBonusLevels();
     this.bossSpawned = false;
     this.bossKills = 0;
@@ -159,7 +158,6 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this, {
       onPause: () => this.togglePause(),
       onHome: () => this.goToMenu(),
-      onFreeze: () => this.activateFreeze(),
     });
     this.feedback = new Feedback(this);
     this.typing = new TypingInput(this, { allowSpace: true });
@@ -243,13 +241,12 @@ export class GameScene extends Phaser.Scene {
 
   // ── Пауза ─────────────────────────────────────────────────────────
 
-  private activateFreeze(): void {
-    if (this.paused || this.gameOver || this.waitingForStart || this.waitingForBonus) return;
+  private triggerIceHeart(source: Monster): void {
     const level = this.bonusLevels.iceHeart;
-    if (level <= 0 || this.freezeCharges <= 0) return;
+    if (level <= 0) return;
 
     const targets = this.monsters
-      .filter((monster) => !monster.isTrap)
+      .filter((monster) => monster !== source && !monster.isTrap)
       .sort((a, b) => b.y - a.y);
     if (targets.length === 0) return;
 
@@ -261,16 +258,14 @@ export class GameScene extends Phaser.Scene {
       monster.emoji.setTint(0x7dd3fc);
     }
 
-    this.freezeCharges -= 1;
     this.feedback.freezeFlash();
     this.feedback.floatingText(
       this.scale.width / 2,
       220,
-      `❄️ Заморозка ${count}/${targets.length}`,
+      `❄️ Ледяное сердце: ${count}/${targets.length}`,
       TEXT_COLORS.accent,
     );
     playFreeze();
-    this.hud.update(this.takeSnapshot());
   }
 
   private shieldCapacity(): number {
@@ -333,12 +328,6 @@ export class GameScene extends Phaser.Scene {
 
   private onKeyDown(event: KeyboardEvent): void {
     if (this.gameOver || this.waitingForStart || this.waitingForBonus) return;
-
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      this.activateFreeze();
-      return;
-    }
 
     const action = this.typing.readAction(event);
     if (!action) return;
@@ -494,6 +483,9 @@ export class GameScene extends Phaser.Scene {
     if (!chained) {
       this.typing.clear();
       this.applyChainReaction(monster);
+      if (this.bonusLevels.iceHeart > 0 && this.kills % ICE_HEART_TRIGGER_KILLS === 0) {
+        this.triggerIceHeart(monster);
+      }
     }
     this.removeMonster(monster);
 
@@ -734,7 +726,6 @@ export class GameScene extends Phaser.Scene {
         BOSS_WAVE_MINIONS + 1,
       );
     }
-    this.freezeCharges = this.bonusLevels.iceHeart > 0 ? 1 : 0;
     if (this.bonusLevels.engineer > 0 && wave % 3 === 0) {
       this.refillShields(true);
     }
@@ -822,11 +813,10 @@ export class GameScene extends Phaser.Scene {
         );
         break;
       case 'iceHeart':
-        this.freezeCharges = 1;
         this.feedback.floatingText(
           centerX,
           BASE_Y - 100,
-          `❄️ Заморозка усилена: ур. ${level}`,
+          `❄️ Ледяное сердце: ур. ${level}`,
           TEXT_COLORS.accent,
         );
         break;
@@ -937,7 +927,6 @@ export class GameScene extends Phaser.Scene {
       baseShield: this.baseShieldCharges,
       scoreMultiplier: this.scoreKeeper.scoreMultiplier,
       event: this.waveEvent?.title ?? '',
-      freezeCharges: this.freezeCharges,
       abilities: this.abilitySummary(),
     };
   }
