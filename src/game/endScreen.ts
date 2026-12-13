@@ -7,12 +7,12 @@ import { formatDefenseTime } from './defenseStats';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
-export type EndReason = 'win' | 'lose';
+export type EndReason = 'lose';
 
 export interface EndScreenData {
   reason: EndReason;
   score: number;
-  /** На какой волне остановились — полезно при бесконечных волнах. */
+  /** На какой волне остановились. */
   wave: number;
   kills: number;
   bestCombo: number;
@@ -25,21 +25,17 @@ export interface EndScreenData {
   dailyCompleted: boolean;
   onRestart: () => void;
   onHome: () => void;
-  /** Доступно после победы: продолжить бесконечный забег. */
-  onContinue?: () => void;
 }
 
 const RESTART_LABEL = 'Ещё';
-const CONTINUE_LABEL = '∞ Дальше';
 const HOME_LABEL = '🏠 Домой';
 const BUTTON_WIDTH = 200;
 const BUTTON_HEIGHT = 56;
-const BUTTON_GAP = 16;
+const BUTTON_GAP = 24;
 const BUTTONS_Y = 190;
 const OVERLAY_ALPHA = 0.88;
 
 const COPY: Record<EndReason, { title: string; subtitle: string }> = {
-  win: { title: 'База выстояла!', subtitle: 'Все 15 волн пройдены.' },
   lose: { title: 'Игра окончена', subtitle: 'Монстры добрались до базы.' },
 };
 
@@ -107,45 +103,23 @@ export class EndScreen {
       )
       .setOrigin(0.5);
 
-    // Кнопки в ряд: «Ещё», при победе — «Дальше», и «Домой».
-    const hasContinue = typeof data.onContinue === 'function';
-    const buttonCount = hasContinue ? 3 : 2;
-    const rowWidth = buttonCount * BUTTON_WIDTH + (buttonCount - 1) * BUTTON_GAP;
-    const startX = width / 2 - rowWidth / 2 + BUTTON_WIDTH / 2;
+    // Две кнопки в ряд: «Ещё» и «Домой».
+    const halfRow = BUTTON_WIDTH / 2 + BUTTON_GAP / 2;
 
     const buttons: Phaser.GameObjects.Container[] = [
-      createButton(scene, startX, centerY + BUTTONS_Y, {
+      createButton(scene, width / 2 - halfRow, centerY + BUTTONS_Y, {
         label: RESTART_LABEL,
         width: BUTTON_WIDTH,
         height: BUTTON_HEIGHT,
         onPress: data.onRestart,
       }),
+      createButton(scene, width / 2 + halfRow, centerY + BUTTONS_Y, {
+        label: HOME_LABEL,
+        width: BUTTON_WIDTH,
+        height: BUTTON_HEIGHT,
+        onPress: data.onHome,
+      }),
     ];
-
-    if (hasContinue && data.onContinue) {
-      buttons.push(
-        createButton(scene, startX + BUTTON_WIDTH + BUTTON_GAP, centerY + BUTTONS_Y, {
-          label: CONTINUE_LABEL,
-          width: BUTTON_WIDTH,
-          height: BUTTON_HEIGHT,
-          onPress: data.onContinue,
-        }),
-      );
-    }
-
-    buttons.push(
-      createButton(
-        scene,
-        startX + (buttonCount - 1) * (BUTTON_WIDTH + BUTTON_GAP),
-        centerY + BUTTONS_Y,
-        {
-          label: HOME_LABEL,
-          width: BUTTON_WIDTH,
-          height: BUTTON_HEIGHT,
-          onPress: data.onHome,
-        },
-      ),
-    );
 
     // Порядок имеет значение: overlay рисуется первым (под остальным),
     // а кнопки — последними (поверх него), поэтому получат клик.

@@ -9,7 +9,6 @@ import {
   BOSS_EVERY_WAVES,
   BOSS_WAVE_MINIONS,
   MAX_LIVES,
-  RUN_FINAL_WAVE,
   SCORE_BONUS_STEP,
   SCORE_MULTIPLIER_MAX,
   SLOW_BONUS_FACTOR,
@@ -45,7 +44,6 @@ import {
   playShieldBlock,
   playTrapWarning,
   playTypo,
-  playVictory,
   playWaveStart,
 } from './sound';
 import { Hud, type HudSnapshot } from './hud';
@@ -100,8 +98,6 @@ export class GameScene extends Phaser.Scene {
   private baseShieldCharges = 0;
   private bossSpawned = false;
   private bossKills = 0;
-  private endlessMode = false;
-  private runRecorded = false;
   private runStartedAt = 0;
   private waveEvent: WaveEvent | null = null;
   private baseStage: BaseStage | null = null;
@@ -143,8 +139,6 @@ export class GameScene extends Phaser.Scene {
     this.baseShieldCharges = 0;
     this.bossSpawned = false;
     this.bossKills = 0;
-    this.endlessMode = false;
-    this.runRecorded = false;
     this.runStartedAt = 0;
     this.waveEvent = null;
     this.baseStage = null;
@@ -648,11 +642,6 @@ export class GameScene extends Phaser.Scene {
     if (!this.waveRunner.isFinished(this.monsters.length)) return;
 
     const finishedWave = this.waveRunner.wave;
-    if (!this.endlessMode && finishedWave >= RUN_FINAL_WAVE) {
-      this.endGame('win');
-      return;
-    }
-
     if (finishedWave % BONUS_INTERVAL_WAVES === 0) {
       this.showBonusChoice(finishedWave);
       return;
@@ -771,16 +760,12 @@ export class GameScene extends Phaser.Scene {
       trapsTriggered: this.trapsTriggered,
       timeMs,
     };
-    if (!this.runRecorded) {
-      this.runRecorded = true;
-      recordDefenseRun(runSummary);
-    }
+    recordDefenseRun(runSummary);
     const dailyCompleted = recordDailyRun(runSummary);
     const nextAchievement = getNextAchievement();
     const dailyGoal = getDailyChallenge();
     rememberBestScore(this.scoreKeeper.score);
-    if (reason === 'win') playVictory();
-    else playDefeat();
+    playDefeat();
     this.endScreen = new EndScreen(this, {
       reason,
       score: this.scoreKeeper.score,
@@ -798,17 +783,7 @@ export class GameScene extends Phaser.Scene {
       dailyCompleted,
       onRestart: () => this.resetAndRestart(),
       onHome: () => this.goToMenu(),
-      onContinue: reason === 'win' ? () => this.continueEndless() : undefined,
     });
-  }
-
-  /** После победы на 15-й волне можно продолжить бесконечный забег. */
-  private continueEndless(): void {
-    this.endScreen?.destroy();
-    this.endScreen = null;
-    this.gameOver = false;
-    this.endlessMode = true;
-    this.startWave(RUN_FINAL_WAVE + 1);
   }
 
   // ── Вспомогательные ───────────────────────────────────────────────
