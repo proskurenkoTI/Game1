@@ -4,14 +4,13 @@
  */
 import Phaser from 'phaser';
 import { TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
-import { createButton, createPlaceholderButton } from './uiButton';
+import { createButton } from './uiButton';
 
 const TITLE = 'Печатай и стреляй';
 const HINT = 'Печатай слово — монстр умрёт. Мигающие слова — обманки: полный набор отнимает жизнь.';
 
 const MODE_DEFENSE = '🏰 Оборона базы';
 const MODE_ALPHABET = '🔤 Азбука';
-const MODE_JUMP = '🍄 Буквопрыг · скоро';
 const MODE_RECORDS = '🏆 Рекорды обороны';
 
 const SETTINGS_LABEL = 'Настройки';
@@ -19,8 +18,8 @@ const SETTINGS_LABEL = 'Настройки';
 const TITLE_Y = 150;
 const HINT_Y = 210;
 const FIRST_MODE_Y = 280;
-const RECORDS_Y = 490;
-const SETTINGS_Y = 560;
+const RECORDS_Y = 420;
+const SETTINGS_Y = 490;
 
 const BUTTON_WIDTH = 280;
 const BUTTON_HEIGHT = 56;
@@ -61,18 +60,6 @@ export class MenuScene extends Phaser.Scene {
       height: BUTTON_HEIGHT,
       onPress: () => this.openAlphabetLevels(),
     });
-
-    // Режим-заглушка: выглядит как кнопка, но не кликабельна.
-    createPlaceholderButton(
-      this,
-      centerX,
-      FIRST_MODE_Y + 2 * (BUTTON_HEIGHT + MODE_BUTTON_GAP),
-      {
-        label: MODE_JUMP,
-        width: BUTTON_WIDTH,
-        height: BUTTON_HEIGHT,
-      },
-    );
 
     createButton(this, centerX, RECORDS_Y, {
       label: MODE_RECORDS,
