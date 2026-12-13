@@ -1,7 +1,8 @@
 import './style.css';
-import { createGame } from './game/config';
+import { createGame, isPortraitLayout } from './game/config';
 import { attachMobileInput } from './game/mobileInput';
 
+const initialPortrait = isPortraitLayout();
 const game = createGame('game');
 
 /* ── Мобильная клавиатура ──────────────────────────────────────────── */
@@ -41,8 +42,15 @@ window.visualViewport?.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => game.scale.refresh(), 150);
 });
 
-// Поворот устройства — тоже меняет доступную область.
+// Поворот устройства: логический размер сцены выбирается при запуске,
+// поэтому при смене ориентации перезагружаем страницу с нужным layout.
 window.addEventListener('orientationchange', () => {
   syncViewportHeight();
-  setTimeout(() => game.scale.refresh(), 200);
+  setTimeout(() => {
+    if (isPortraitLayout() !== initialPortrait) {
+      window.location.reload();
+      return;
+    }
+    game.scale.refresh();
+  }, 250);
 });

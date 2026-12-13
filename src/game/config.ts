@@ -7,15 +7,29 @@ import { RecordsScene } from './RecordsScene';
 import { SettingsScene } from './SettingsScene';
 import { getCanvasBackground } from './theme';
 
+/**
+ * Портретный layout только для мобильных устройств.
+ * Учитываем touch, мобильный user agent, размер экрана и orientation media query,
+ * чтобы узкое окно десктопа не включало телефонный режим.
+ */
+export function isPortraitLayout(): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const mobileUserAgent = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const smallTouchScreen =
+    navigator.maxTouchPoints > 1 &&
+    Math.min(window.screen.width, window.screen.height) <= 900;
+  const mobile = mobileUserAgent || smallTouchScreen;
+  if (!mobile) return false;
+
+  const portraitQuery = window.matchMedia?.('(orientation: portrait)').matches === true;
+  const screenPortrait = window.screen.height >= window.screen.width;
+  const viewportPortrait = window.innerHeight > window.innerWidth;
+  return portraitQuery || screenPortrait || viewportPortrait;
+}
+
 export function createGame(parent: string): Phaser.Game {
-  // Портретный layout — только для сенсорных устройств.
-  // Иначе узкое окно браузера на большом мониторе ошибочно считалось телефоном.
-  const coarsePointer =
-    typeof window !== 'undefined' &&
-    (navigator.maxTouchPoints > 0 ||
-      window.matchMedia?.('(pointer: coarse)').matches === true);
-  const portrait =
-    coarsePointer && window.innerHeight > window.innerWidth;
+  const portrait = isPortraitLayout();
   const width = portrait ? 540 : 960;
   const height = portrait ? 960 : 640;
 
