@@ -125,22 +125,22 @@ export class Feedback {
       onComplete: () => container.destroy(),
     });
 
-    this.scene.cameras.main.flash(120, 255, 220, 100);
+    this.scene.cameras.main.flash(120, 180, 170, 90);
   }
 
   /** Резкая красная вспышка — потерян жизнь. */
   dangerFlash(): void {
-    this.scene.cameras.main.flash(180, 255, 60, 60);
+    this.scene.cameras.main.flash(180, 190, 70, 80);
   }
 
   /** Мягкая вспышка — опечатка. */
   errorFlash(): void {
-    this.scene.cameras.main.flash(80, 255, 200, 200);
+    this.scene.cameras.main.flash(80, 190, 170, 170);
   }
 
   /** Вспышка щита — удар по прикрываемому монстру отбит. */
   shieldFlash(): void {
-    this.scene.cameras.main.flash(120, 90, 160, 255);
+    this.scene.cameras.main.flash(120, 90, 150, 200);
   }
 
   /**
@@ -185,7 +185,7 @@ export class Feedback {
 
   /** Тёплая зелёная вспышка — возвращена жизнь. */
   healFlash(): void {
-    this.scene.cameras.main.flash(200, 80, 255, 140);
+    this.scene.cameras.main.flash(200, 90, 200, 130);
   }
 
   /** Обновление щитов базы после волны. */

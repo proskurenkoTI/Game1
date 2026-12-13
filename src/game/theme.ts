@@ -64,47 +64,47 @@ interface Palette {
 const PALETTES: Record<ThemeName, Palette> = {
   dark: {
     text: {
-      primary: '#e6edf7',
-      muted: '#8fa3bf',
-      hint: '#5f7290',
-      trap: '#fb7185',
-      danger: '#fb7185',
-      accent: '#22d3ee',
-      success: '#a3e635',
-      onField: '#e6edf7',
-      onButton: '#04121c',
-      subtitle: '#b9c8dd',
-      bright: '#f8fbff',
+      primary: '#d7e2f0',
+      muted: '#8192aa',
+      hint: '#5b6b80',
+      trap: '#e58a93',
+      danger: '#e58a93',
+      accent: '#7cc7df',
+      success: '#93c47d',
+      onField: '#d7e2f0',
+      onButton: '#e6f7fb',
+      subtitle: '#aebbd0',
+      bright: '#f1f5f9',
     },
     shape: {
-      canvas: 0x070b14,
-      line: 0x1e2d45,
-      panel: 0x0d1524,
-      panelAlt: 0x111d30,
-      overlay: 0x050912,
-      button: 0x22d3ee,
-      buttonHover: 0x67e8f9,
-      buttonBorder: 0x67e8f9,
+      canvas: 0x080d16,
+      line: 0x22344a,
+      panel: 0x0e1928,
+      panelAlt: 0x132235,
+      overlay: 0x05080f,
+      button: 0x155e75,
+      buttonHover: 0x1e7490,
+      buttonBorder: 0x4f9fb3,
       shadow: 0x01040a,
-      grid: 0x0e2238,
+      grid: 0x102033,
       glow: 0x0b2a3a,
-      accentAlt: 0xa3e635,
-      trapTint: 0xfb7185,
+      accentAlt: 0x8fbc6a,
+      trapTint: 0xe58a93,
     },
-    canvas: '#070b14',
-    page: '#050912',
-    pageGlow: 'rgba(34, 211, 238, 0.16)',
+    canvas: '#080d16',
+    page: '#05080f',
+    pageGlow: 'rgba(124, 199, 223, 0.09)',
   },
   light: {
     text: {
-      primary: '#0f172a',
+      primary: '#152238',
       muted: '#52657e',
       hint: '#64748b',
-      trap: '#be123c',
-      danger: '#dc2626',
-      accent: '#0e7490',
-      success: '#4d7c0f',
-      onField: '#0f172a',
+      trap: '#b8324c',
+      danger: '#c53030',
+      accent: '#21738a',
+      success: '#557a32',
+      onField: '#152238',
       onButton: '#ffffff',
       subtitle: '#334155',
       bright: '#020617',
@@ -115,18 +115,18 @@ const PALETTES: Record<ThemeName, Palette> = {
       panel: 0xffffff,
       panelAlt: 0xf4f8fd,
       overlay: 0xf8fafc,
-      button: 0x0891b2,
-      buttonHover: 0x06b6d4,
-      buttonBorder: 0x22d3ee,
+      button: 0x207083,
+      buttonHover: 0x2a8298,
+      buttonBorder: 0x6faebe,
       shadow: 0x94a3b8,
       grid: 0xd8e4f2,
       glow: 0xcfeff7,
-      accentAlt: 0x4d7c0f,
-      trapTint: 0xf87171,
+      accentAlt: 0x668a43,
+      trapTint: 0xd96a78,
     },
     canvas: '#eef4fb',
     page: '#dbe7f5',
-    pageGlow: 'rgba(8, 145, 178, 0.14)',
+    pageGlow: 'rgba(33, 115, 138, 0.08)',
   },
 };
 
@@ -185,21 +185,21 @@ function drawBackdrop(scene: Phaser.Scene): void {
     .setDepth(-100);
 
   scene.add
-    .circle(width / 2, height * 0.08, Math.max(width * 0.65, 360), SHAPE_COLORS.glow, 0.32)
+    .circle(width / 2, height * 0.08, Math.max(width * 0.65, 360), SHAPE_COLORS.glow, 0.16)
     .setDepth(-99);
   scene.add
-    .circle(width / 2, height * 0.96, width * 0.55, SHAPE_COLORS.glow, 0.14)
+    .circle(width / 2, height * 0.96, width * 0.55, SHAPE_COLORS.glow, 0.08)
     .setDepth(-99);
 
   const step = width < height ? 44 : 64;
   for (let x = 0; x <= width; x += step) {
     scene.add
-      .rectangle(x, height / 2, 1, height, SHAPE_COLORS.grid, 0.28)
+      .rectangle(x, height / 2, 1, height, SHAPE_COLORS.grid, 0.12)
       .setDepth(-98);
   }
   for (let y = 0; y <= height; y += step) {
     scene.add
-      .rectangle(width / 2, y, width, 1, SHAPE_COLORS.grid, 0.2)
+      .rectangle(width / 2, y, width, 1, SHAPE_COLORS.grid, 0.08)
       .setDepth(-98);
   }
 }
