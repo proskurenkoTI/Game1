@@ -51,7 +51,6 @@ import { Feedback } from './feedback';
 import { EndScreen, type EndReason } from './endScreen';
 import { BonusScreen } from './bonusScreen';
 import { pickDefenseBonuses, type DefenseBonus } from './defenseBonuses';
-import { getDefenseDifficulty, type DefenseDifficultyId } from './defenseDifficulty';
 import { recordDefenseRun } from './defenseStats';
 import { HowToPlayScreen } from './howToPlayScreen';
 import { PauseScreen } from './pauseScreen';
@@ -96,7 +95,6 @@ export class GameScene extends Phaser.Scene {
   private baseShieldCharges = 0;
   private bossSpawned = false;
   private bossKills = 0;
-  private difficulty = getDefenseDifficulty();
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -117,17 +115,15 @@ export class GameScene extends Phaser.Scene {
    * старте из меню, и при рестарте. Инициализаторы полей конструктора
    * повторно не отрабатывают, поэтому состояние партии сбрасываем здесь.
    */
-  init(data?: { skipIntro?: boolean; difficulty?: DefenseDifficultyId }): void {
+  init(data?: { skipIntro?: boolean }): void {
     this.monsters = [];
     this.lives = START_LIVES;
     this.gameOver = false;
     this.paused = false;
     this.pausedAt = 0;
     this.skipIntro = data?.skipIntro === true;
-    this.difficulty = getDefenseDifficulty(data?.difficulty);
     this.waitingForStart = false;
     this.scoreKeeper.reset();
-    this.scoreKeeper.setScoreMultiplier(this.difficulty.scoreMultiplier);
     this.kills = 0;
     this.trapsTriggered = 0;
     this.baseDangerActive = false;
@@ -292,16 +288,9 @@ export class GameScene extends Phaser.Scene {
   private spawnMonster(): void {
     const bossWave =
       this.waveRunner.wave % BOSS_EVERY_WAVES === 0 && !this.bossSpawned;
-    const spawnConfig = {
-      ...this.waveRunner.config,
-      trapChance: Math.min(
-        0.6,
-        this.waveRunner.config.trapChance * this.difficulty.trapMultiplier,
-      ),
-    };
     const monster = createMonster(
       this,
-      spawnConfig,
+      this.waveRunner.config,
       this.monsters,
       bossWave ? 'boss' : undefined,
     );
@@ -320,7 +309,7 @@ export class GameScene extends Phaser.Scene {
       this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
     }
 
-    monster.speed *= this.speedMultiplier * this.difficulty.speedMultiplier;
+    monster.speed *= this.speedMultiplier;
     this.monsters.push(monster);
     this.waveRunner.onSpawned();
   }
@@ -523,7 +512,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Полный сброс партии: вызывается кнопкой «Ещё» на экране итогов. */
   private resetAndRestart(): void {
-    this.scene.restart({ skipIntro: true, difficulty: this.difficulty.id });
+    this.scene.restart({ skipIntro: true });
   }
 
   /** Возврат в главное меню кнопкой «Домой» на HUD. */
@@ -664,7 +653,6 @@ export class GameScene extends Phaser.Scene {
       score: this.scoreKeeper.score,
       baseShield: this.baseShieldCharges,
       scoreMultiplier: this.scoreKeeper.scoreMultiplier,
-      difficulty: `Сложность: ${this.difficulty.title}`,
     };
   }
 }

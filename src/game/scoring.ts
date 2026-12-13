@@ -70,7 +70,7 @@ export class ScoreKeeper {
   }
 
   setScoreMultiplier(value: number): void {
-    this.scoreMultiplier = Math.max(0.5, value);
+    this.scoreMultiplier = Math.max(1, value);
   }
 
   reset(): void {
