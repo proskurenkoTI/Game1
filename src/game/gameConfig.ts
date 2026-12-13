@@ -14,6 +14,15 @@ export const HEAL_STREAK = 5;
 /** Радиус взрыва монстра-бомбы, px. */
 export const BOMB_RADIUS = 240;
 
+// ── Бонусы за волны ───────────────────────────────────────────────────
+/** Каждую N-ю волну игрок выбирает одно улучшение. */
+export const BONUS_INTERVAL_WAVES = 3;
+export const BASE_SHIELD_MAX = 2;
+export const SLOW_BONUS_FACTOR = 0.9;
+export const SLOW_MULTIPLIER_MIN = 0.55;
+export const SCORE_BONUS_STEP = 0.2;
+export const SCORE_MULTIPLIER_MAX = 2;
+
 export const MONSTER_SPAWN_Y = 100;
 export const BASE_Y = 520; // монстр дошёл до базы
 /** За сколько пикселей до базы включается предупреждение. */

@@ -40,7 +40,8 @@ export function createButton(
 
   const label = scene.add
     .text(0, 0, options.label, uiText(options.fontSize ?? '22px', TEXT_COLORS.onButton, true))
-    .setOrigin(0.5);
+    .setOrigin(0.5)
+    .setAlign('center');
 
   button.add([background, label]);
 

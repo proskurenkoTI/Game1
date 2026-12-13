@@ -1,5 +1,17 @@
 import Phaser from 'phaser';
-import { BOMB_RADIUS, BASE_DANGER_DISTANCE, BASE_Y, MAX_LIVES, START_LIVES } from './gameConfig';
+import {
+  BOMB_RADIUS,
+  BASE_DANGER_DISTANCE,
+  BASE_SHIELD_MAX,
+  BASE_Y,
+  BONUS_INTERVAL_WAVES,
+  MAX_LIVES,
+  SCORE_BONUS_STEP,
+  SCORE_MULTIPLIER_MAX,
+  SLOW_BONUS_FACTOR,
+  SLOW_MULTIPLIER_MIN,
+  START_LIVES,
+} from './gameConfig';
 import {
   attachShield,
   createMonster,
@@ -35,6 +47,8 @@ import { Hud, type HudSnapshot } from './hud';
 import { TypingInput } from './typingInput';
 import { Feedback } from './feedback';
 import { EndScreen, type EndReason } from './endScreen';
+import { BonusScreen } from './bonusScreen';
+import { pickDefenseBonuses, type DefenseBonus } from './defenseBonuses';
 import { HowToPlayScreen } from './howToPlayScreen';
 import { PauseScreen } from './pauseScreen';
 import { WaveRunner } from './waves';
@@ -72,6 +86,10 @@ export class GameScene extends Phaser.Scene {
   private kills = 0;
   private trapsTriggered = 0;
   private baseDangerActive = false;
+  private bonusScreen: BonusScreen | null = null;
+  private waitingForBonus = false;
+  private speedMultiplier = 1;
+  private baseShieldCharges = 0;
   private hud!: Hud;
   private typing!: TypingInput;
   private feedback!: Feedback;
@@ -104,6 +122,10 @@ export class GameScene extends Phaser.Scene {
     this.kills = 0;
     this.trapsTriggered = 0;
     this.baseDangerActive = false;
+    this.bonusScreen = null;
+    this.waitingForBonus = false;
+    this.speedMultiplier = 1;
+    this.baseShieldCharges = 0;
     this.endScreen = null;
     this.pauseScreen = null;
     this.introScreen = null;
@@ -136,7 +158,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (this.gameOver || this.paused || this.waitingForStart) return;
+    if (this.gameOver || this.paused || this.waitingForStart || this.waitingForBonus) return;
     if (this.waveRunner.tick(delta, this.monsters.length)) {
       this.spawnMonster();
     }
@@ -165,7 +187,7 @@ export class GameScene extends Phaser.Scene {
   // ── Пауза ─────────────────────────────────────────────────────────
 
   private togglePause(): void {
-    if (this.gameOver || this.waitingForStart) return;
+    if (this.gameOver || this.waitingForStart || this.waitingForBonus) return;
     if (this.paused) {
       this.resume();
     } else {
@@ -200,7 +222,7 @@ export class GameScene extends Phaser.Scene {
   // ── Ввод ──────────────────────────────────────────────────────────
 
   private onKeyDown(event: KeyboardEvent): void {
-    if (this.gameOver || this.waitingForStart) return;
+    if (this.gameOver || this.waitingForStart || this.waitingForBonus) return;
 
     const action = this.typing.readAction(event);
     if (!action) return;
@@ -269,6 +291,7 @@ export class GameScene extends Phaser.Scene {
       this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
     }
 
+    monster.speed *= this.speedMultiplier;
     this.monsters.push(monster);
     this.waveRunner.onSpawned();
   }
@@ -416,6 +439,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    // Заряд щита базы поглощает один прорыв и не отнимает жизнь.
+    if (this.baseShieldCharges > 0) {
+      this.baseShieldCharges -= 1;
+      this.scoreKeeper.breakCombo();
+      this.feedback.shieldFlash();
+      playShieldBlock();
+      this.feedback.floatingText(monster.x, BASE_Y - 20, '🛡️ Щит базы выдержал', TEXT_COLORS.accent);
+      this.removeMonster(monster);
+      return;
+    }
+
     this.scoreKeeper.breakCombo();
     this.lives -= 1;
     this.feedback.dangerFlash();
@@ -467,11 +501,85 @@ export class GameScene extends Phaser.Scene {
    * Каждая следующая волна чуть плотнее предыдущей.
    */
   private checkWaveEnd(): void {
-    if (this.gameOver) return;
+    if (this.gameOver || this.waitingForBonus) return;
     if (this.lives <= 0) return;
     if (!this.waveRunner.isFinished(this.monsters.length)) return;
 
+    const finishedWave = this.waveRunner.wave;
+    if (finishedWave % BONUS_INTERVAL_WAVES === 0) {
+      this.showBonusChoice(finishedWave);
+      return;
+    }
+
+    this.startWave(finishedWave + 1);
+  }
+
+  // ── Бонусы за волны ───────────────────────────────────────────────
+
+  private showBonusChoice(wave: number): void {
+    this.waitingForBonus = true;
+    this.typing.clear();
+    this.baseDangerActive = false;
+    this.feedback.setBaseDanger(false);
+
+    const options = pickDefenseBonuses(this.lives, this.baseShieldCharges);
+    this.bonusScreen = new BonusScreen(this, wave, options, (bonus) => this.chooseBonus(bonus));
+  }
+
+  private chooseBonus(bonus: DefenseBonus): void {
+    this.closeBonus();
+    this.applyDefenseBonus(bonus);
     this.startWave(this.waveRunner.wave + 1);
+  }
+
+  private closeBonus(): void {
+    this.bonusScreen?.destroy();
+    this.bonusScreen = null;
+    this.waitingForBonus = false;
+  }
+
+  private applyDefenseBonus(bonus: DefenseBonus): void {
+    switch (bonus.kind) {
+      case 'life':
+        this.gainLife();
+        playHeal();
+        break;
+      case 'slow':
+        this.speedMultiplier = Math.max(
+          SLOW_MULTIPLIER_MIN,
+          this.speedMultiplier * SLOW_BONUS_FACTOR,
+        );
+        this.feedback.floatingText(
+          this.scale.width / 2,
+          BASE_Y - 100,
+          'Монстры замедлены',
+          TEXT_COLORS.success,
+        );
+        break;
+      case 'shield':
+        this.baseShieldCharges = Math.min(BASE_SHIELD_MAX, this.baseShieldCharges + 1);
+        this.feedback.floatingText(
+          this.scale.width / 2,
+          BASE_Y - 100,
+          'Щит базы заряжен',
+          TEXT_COLORS.accent,
+        );
+        playShieldBlock();
+        break;
+      case 'score':
+        this.scoreKeeper.setScoreMultiplier(
+          Math.min(SCORE_MULTIPLIER_MAX, this.scoreKeeper.scoreMultiplier + SCORE_BONUS_STEP),
+        );
+        this.feedback.floatingText(
+          this.scale.width / 2,
+          BASE_Y - 100,
+          'Очки за слова увеличены',
+          TEXT_COLORS.accent,
+        );
+        break;
+    }
+
+    this.hud.update(this.takeSnapshot());
   }
 
   // ── Конец игры ────────────────────────────────────────────────────
@@ -480,6 +588,7 @@ export class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.gameOver = true;
     this.closePause();
+    this.closeBonus();
     rememberBestScore(this.scoreKeeper.score);
     playDefeat();
     this.endScreen = new EndScreen(this, {
@@ -510,6 +619,8 @@ export class GameScene extends Phaser.Scene {
       maxLives: MAX_LIVES,
       combo: this.scoreKeeper.combo,
       score: this.scoreKeeper.score,
+      baseShield: this.baseShieldCharges,
+      scoreMultiplier: this.scoreKeeper.scoreMultiplier,
     };
   }
 }

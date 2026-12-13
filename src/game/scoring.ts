@@ -23,16 +23,19 @@ export interface WordAward {
 export class ScoreKeeper {
   score = 0;
   combo = 0;
+  /** Множитель очков, который растёт от бонусов за волны. */
+  scoreMultiplier = 1;
   /** Максимальная серия за партию — для итогового экрана. */
   bestCombo = 0;
 
   /** Начисляет очки за убитого монстра и продвигает серию. */
   awardWord(now: number, firstTypedAt: number | null): WordAward {
-    let points = SCORE_WORD;
+    let basePoints = SCORE_WORD;
     if (firstTypedAt !== null && now - firstTypedAt < SPEED_BONUS_MS) {
-      points += SCORE_SPEED;
+      basePoints += SCORE_SPEED;
     }
 
+    const points = Math.round(basePoints * this.scoreMultiplier);
     this.score += points;
     this.combo += 1;
     this.bestCombo = Math.max(this.bestCombo, this.combo);
@@ -40,7 +43,7 @@ export class ScoreKeeper {
     // Бонус за серию выдаём ровно один раз — на третьем слове подряд.
     let comboBonus = 0;
     if (this.combo === COMBO_STREAK) {
-      comboBonus = SCORE_COMBO;
+      comboBonus = Math.round(SCORE_COMBO * this.scoreMultiplier);
       this.score += comboBonus;
     }
 
@@ -56,8 +59,9 @@ export class ScoreKeeper {
 
   /** Очки за монстра, убитого цепным взрывом бомбы. Комбо не продвигается. */
   awardChainKill(): WordAward {
-    this.score += SCORE_WORD;
-    return { points: SCORE_WORD, comboBonus: 0, lifeBonus: false };
+    const points = Math.round(SCORE_WORD * this.scoreMultiplier);
+    this.score += points;
+    return { points, comboBonus: 0, lifeBonus: false };
   }
 
   /** Серия прерывается любой ошибкой. */
@@ -65,9 +69,14 @@ export class ScoreKeeper {
     this.combo = 0;
   }
 
+  setScoreMultiplier(value: number): void {
+    this.scoreMultiplier = Math.max(1, value);
+  }
+
   reset(): void {
     this.score = 0;
     this.combo = 0;
+    this.scoreMultiplier = 1;
     this.bestCombo = 0;
   }
 }
