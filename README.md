@@ -122,11 +122,14 @@ node node_modules/typescript/bin/tsc --noEmit
 
 ### Фазы забега
 
-- Первая фаза — волны 1–5: игрок осваивает печать, обманки и первые бонусы.
-- Вторая фаза начинается автоматически с 6-й волны: монстры падают на 15% быстрее,
-  а спавн идёт на 20% чаще.
+- Первая фаза — волны 1–9: игрок осваивает печать, обманки, бонусы и боссов.
+- Вторая фаза начинается автоматически с 10-й волны: монстры падают на 8% быстрее,
+  а спавн идёт на 10% чаще.
 - При переходе показывается баннер «ФАЗА 2 · МОНСТРЫ БЫСТРЕЕ».
 - Рестарт возвращает первую фазу.
+
+После проверки другим студентом переход был отодвинут с 6-й на 10-ю волну:
+на 6-й темп резко возрастал сразу после первого босса, и забег терял интерес.
 
 Параметры фаз лежат в `src/game/gameConfig.ts`: `PHASE_2_WAVE`,
 `PHASE_2_SPEED_MULT`, `PHASE_2_SPAWN_PACE`.
@@ -268,6 +271,7 @@ node node_modules/typescript/bin/tsc --noEmit
 .
 ├── .github/workflows/deploy.yml   # публикация на GitHub Pages
 ├── ARCHITECTURE.md                # схема частей игры и ответы на вопросы
+├── PLAYTEST_NOTES.md              # наблюдения тестировщиков и исправления
 ├── screenshots/                   # актуальные скриншоты меню и игры
 ├── src/
 │   ├── main.ts                    # точка входа, мобильный viewport
@@ -309,8 +313,25 @@ node node_modules/typescript/bin/tsc --noEmit
 └── README.md
 ```
 
-Схема связей между модулями и ответы на вопросы практики №2:
-[`ARCHITECTURE.md`](./ARCHITECTURE.md).
+## Документация практики №2
+
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — схема модулей и ответы на три вопроса.
+- [`PLAYTEST_NOTES.md`](./PLAYTEST_NOTES.md) — проверка игры другим студентом.
+- Раздел «Практика №2» в [`CHANGELOG.md`](./CHANGELOG.md) — что изменено и зачем.
+
+### Что сдаётся
+
+| Требование | Где смотреть |
+|---|---|
+| Публичная ссылка | https://proskurenkoti.github.io/Game1/ |
+| Репозиторий | https://github.com/proskurenkoTI/Game1 |
+| Пауза и продолжение | `src/game/GameScene.ts`, `src/game/pauseScreen.ts` |
+| Вторая фаза | раздел «Фазы забега» выше, `src/game/gameConfig.ts` |
+| Три настройки в одном месте | `PHASE_2_WAVE`, `PHASE_2_SPEED_MULT`, `PHASE_2_SPAWN_PACE` |
+| Архитектурная схема | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
+| Ответы на три вопроса | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
+| Проверка другим студентом | [`PLAYTEST_NOTES.md`](./PLAYTEST_NOTES.md) |
+| Отчёт по изменениям | раздел «Практика №2» в [`CHANGELOG.md`](./CHANGELOG.md) |
 
 ## Скрипты
 
