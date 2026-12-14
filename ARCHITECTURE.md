@@ -28,6 +28,7 @@ flowchart TD
         Typing[typingInput.ts]
         Scoring[scoring.ts]
         GameConfig[gameConfig.ts<br/>баланс, волны, фазы]
+        Training[training.ts<br/>обучение на поле]
     end
 
     Game --> Waves
@@ -35,6 +36,7 @@ flowchart TD
     Game --> Typing
     Game --> Scoring
     Game --> GameConfig
+    Game --> Training
 
     subgraph UI[Интерфейс]
         Hud[hud.ts]
@@ -42,7 +44,6 @@ flowchart TD
         Pause[pauseScreen.ts]
         Bonus[bonusScreen.ts]
         End[endScreen.ts]
-        HowTo[howToPlayScreen.ts<br/>обучение]
         Theme[theme.ts / uiButton.ts / uiIcons.ts]
     end
 
@@ -51,7 +52,6 @@ flowchart TD
     Game --> Pause
     Game --> Bonus
     Game --> End
-    Game --> HowTo
 
     subgraph State[Состояние и сохранения]
         RunState[Состояние забега<br/>жизни, счёт, волна, фаза]
@@ -97,8 +97,8 @@ flowchart TD
 - `hud.ts` только показывает снимок состояния (`HudSnapshot`) и не меняет игру.
 - `feedback.ts` отвечает за визуальные реакции: всплывающие очки, баннеры волн,
   события, переход во вторую фазу, вспышки и тряску камеры.
-- `howToPlayScreen.ts` — пошаговое обучение; `tutorialProgress.ts` хранит флаг
-  прохождения, чтобы опытный игрок сразу попадал в бой.
+- `training.ts` хранит сценарий обучения на поле; `tutorialProgress.ts` —
+  флаг прохождения, чтобы опытный игрок сразу попадал в бой.
 - `gameConfig.ts` — единое место для баланса: жизни, очки, волны, боссы, бонусы
   и параметры фаз.
 - `localStorage` читают и пишут `defenseStats.ts`, `dailyChallenge.ts`,
