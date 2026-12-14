@@ -70,6 +70,7 @@ export function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKin
   const setKind = (kind: MonsterKind): void => {
     const { skin, skinLine, cloth } = MONSTER_APPEARANCE[kind];
     const pupilColor = kind === 'trap' ? 0xb83b2f : 0x1f2a12;
+    const pupilRadius = kind === 'trap' ? 0.15 : 0.09;
 
     graphics.clear();
 
@@ -82,8 +83,8 @@ export function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKin
       graphics.fillCircle(x - radius * 0.32, y - radius * 0.12, radius * 0.2);
       graphics.fillCircle(x + radius * 0.32, y - radius * 0.12, radius * 0.2);
       graphics.fillStyle(pupilColor, 1);
-      graphics.fillCircle(x - radius * 0.32, y - radius * 0.12, radius * 0.09);
-      graphics.fillCircle(x + radius * 0.32, y - radius * 0.12, radius * 0.09);
+      graphics.fillCircle(x - radius * 0.32, y - radius * 0.12, radius * pupilRadius);
+      graphics.fillCircle(x + radius * 0.32, y - radius * 0.12, radius * pupilRadius);
       graphics.fillStyle(0x1f2a12, 0.7);
       graphics.fillRect(x - radius * 0.24, y + radius * 0.36, radius * 0.48, 2);
     };
@@ -388,15 +389,6 @@ export function createMonster(
     .setOrigin(0.5)
     .setVisible(false);
   container.add([avatar.container, wordText, shieldBadge]);
-
-  // Красный «!» над обманкой: по глазам её замечают не все игроки.
-  if (kind === 'trap') {
-    const trapMark = scene.add
-      .text(0, -68, '!', uiText('24px', TEXT_COLORS.danger, true))
-      .setOrigin(0.5)
-      .setStroke('#1f2a12', 4);
-    container.add(trapMark);
-  }
 
   let bossHpBar: Phaser.GameObjects.Rectangle | null = null;
   if (kind === 'boss') {
