@@ -67,15 +67,21 @@ export class BonusScreen {
 
     const titleY = centerY - (portrait ? 250 : 190);
     const hintY = titleY + (portrait ? 40 : 34);
-    const cardsTop = hintY + (portrait ? 34 : 30);
+    const cardsTop = hintY + (portrait ? 54 : 48);
 
     const titleText = scene.add
       .text(centerX, titleY, `Способность за волну ${wave}`, uiText(portrait ? '30px' : '38px', TEXT_COLORS.primary, true))
       .setOrigin(0.5);
 
     const hintText = scene.add
-      .text(centerX, hintY, 'Выбери одно улучшение', uiText('16px', TEXT_COLORS.subtitle))
-      .setOrigin(0.5);
+      .text(
+        centerX,
+        hintY,
+        'Выбери одно улучшение.\nПовторный выбор усиливает способность.',
+        uiText('16px', TEXT_COLORS.subtitle),
+      )
+      .setOrigin(0.5)
+      .setAlign('center');
 
     const cardWidth = portrait ? width - 48 : 520;
     const cardHeight = portrait ? 108 : 94;

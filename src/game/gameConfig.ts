@@ -58,6 +58,8 @@ export const MONSTER_SPAWN_Y = 100;
 export const BASE_DANGER_DISTANCE = 120;
 export const SPAWN_COOLDOWN_MS = 900;
 export const FIRST_SPAWN_DELAY_MS = 600;
+/** Пауза перед следующим монстром, когда поле опустело. */
+export const EMPTY_FIELD_DELAY_MS = 650;
 
 export interface WaveConfig {
   /** Номер волны — нужен, чтобы понимать, какие типы монстров уже открыты. */
@@ -73,8 +75,8 @@ export interface WaveConfig {
 }
 
 export const WAVES: Omit<WaveConfig, 'wave'>[] = [
-  { totalMonsters: 5, maxConcurrent: 1, minWordLen: 3, maxWordLen: 4, trapChance: 0, specialChance: 0, speed: 40 },
-  { totalMonsters: 6, maxConcurrent: 2, minWordLen: 4, maxWordLen: 5, trapChance: 0.15, specialChance: 0.15, speed: 46 },
+  { totalMonsters: 5, maxConcurrent: 1, minWordLen: 3, maxWordLen: 4, trapChance: 0, specialChance: 0, speed: 32 },
+  { totalMonsters: 6, maxConcurrent: 2, minWordLen: 4, maxWordLen: 5, trapChance: 0.15, specialChance: 0.15, speed: 40 },
   { totalMonsters: 7, maxConcurrent: 3, minWordLen: 4, maxWordLen: 6, trapChance: 0.2, specialChance: 0.22, speed: 52 },
   { totalMonsters: 8, maxConcurrent: 3, minWordLen: 5, maxWordLen: 7, trapChance: 0.2, specialChance: 0.28, speed: 58 },
   { totalMonsters: 9, maxConcurrent: 4, minWordLen: 5, maxWordLen: 8, trapChance: 0.3, specialChance: 0.34, speed: 64 },

@@ -389,6 +389,15 @@ export function createMonster(
     .setVisible(false);
   container.add([avatar.container, wordText, shieldBadge]);
 
+  // Красный «!» над обманкой: по глазам её замечают не все игроки.
+  if (kind === 'trap') {
+    const trapMark = scene.add
+      .text(0, -68, '!', uiText('24px', TEXT_COLORS.danger, true))
+      .setOrigin(0.5)
+      .setStroke('#1f2a12', 4);
+    container.add(trapMark);
+  }
+
   let bossHpBar: Phaser.GameObjects.Rectangle | null = null;
   if (kind === 'boss') {
     wordText.setFontSize(24);
