@@ -96,7 +96,7 @@ export class MenuScene extends Phaser.Scene {
       48,
       'book',
       'Обучение',
-      () => this.scene.start('GameScene', { forceTutorial: true }),
+      () => this.scene.start('GameScene', { training: true }),
     );
     this.createIconButton(
       centerX + smallOffset,

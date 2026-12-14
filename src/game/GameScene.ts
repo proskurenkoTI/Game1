@@ -9,10 +9,12 @@ import {
   BOSS_WAVE_MINIONS,
   ENGINEER_SHIELD_MAX,
   MAX_LIVES,
+  MONSTER_SPAWN_Y,
   PHASE_2_SPAWN_PACE,
   PHASE_2_SPEED_MULT,
   START_LIVES,
   getPhase,
+  getWaveConfig,
   type RunPhase,
 } from './gameConfig';
 import {
@@ -62,11 +64,12 @@ import {
 import { getWaveEvent, type WaveEvent } from './defenseEvents';
 import { getDailyChallenge, recordDailyRun } from './dailyChallenge';
 import { getNextAchievement, recordDefenseRun } from './defenseStats';
-import { HowToPlayScreen } from './howToPlayScreen';
 import { PauseScreen } from './pauseScreen';
 import { hasSeenTutorial, markTutorialSeen } from './tutorialProgress';
+import { TRAINING_MONSTER_SPEED, TRAINING_STEPS } from './training';
 import { WaveRunner } from './waves';
-import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme } from './theme';
+import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme, uiText } from './theme';
+import { createButton } from './uiButton';
 
 /**
  * Сцена «Печатай и стреляй»: монстры ползут к базе, над каждым — слово.
@@ -81,7 +84,7 @@ import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme } from './theme';
  *  typingInput — строка ввода и разбор клавиш
  *  feedback    — всплывающие очки, баннер волны, вспышки камеры
  *  stage       — декорации (линия базы)
- *  howToPlayScreen — стартовая инструкция
+ *  training    — сценарий обучения на поле
  *  pauseScreen — экран паузы
  *  endScreen   — экран победы / поражения
  *  sound       — синтезированные сигналы
@@ -117,10 +120,14 @@ export class GameScene extends Phaser.Scene {
   private feedback!: Feedback;
   private endScreen: EndScreen | null = null;
   private pauseScreen: PauseScreen | null = null;
-  private introScreen: HowToPlayScreen | null = null;
   private waitingForStart = false;
   private skipIntro = false;
-  private forceTutorial = false;
+
+  /** Обучение на реальном поле: медленные монстры по сценарию. */
+  private training = false;
+  private trainingStepIndex = 0;
+  private trainingFinished = false;
+  private trainingHint: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('GameScene');
@@ -133,14 +140,17 @@ export class GameScene extends Phaser.Scene {
    * старте из меню, и при рестарте. Инициализаторы полей конструктора
    * повторно не отрабатывают, поэтому состояние партии сбрасываем здесь.
    */
-  init(data?: { skipIntro?: boolean; forceTutorial?: boolean }): void {
+  init(data?: { skipIntro?: boolean; training?: boolean }): void {
     this.monsters = [];
     this.lives = START_LIVES;
     this.gameOver = false;
     this.paused = false;
     this.pausedAt = 0;
     this.skipIntro = data?.skipIntro === true;
-    this.forceTutorial = data?.forceTutorial === true;
+    this.training = data?.training === true;
+    this.trainingStepIndex = 0;
+    this.trainingFinished = false;
+    this.trainingHint = null;
     this.waitingForStart = false;
     this.scoreKeeper.reset();
     this.kills = 0;
@@ -159,7 +169,6 @@ export class GameScene extends Phaser.Scene {
     this.baseY = 0;
     this.endScreen = null;
     this.pauseScreen = null;
-    this.introScreen = null;
   }
 
   create(): void {
@@ -178,11 +187,12 @@ export class GameScene extends Phaser.Scene {
     this.baseStage = createBase(this, this.baseY);
     this.updateBaseVisual();
     this.setupInput();
-    // Рестарт партии («Ещё» на экране итогов) не должен показывать инструкцию.
     if (this.skipIntro) {
       this.startGame();
+    } else if (this.training || !hasSeenTutorial()) {
+      this.startTraining();
     } else {
-      this.showIntro();
+      this.startGame();
     }
   }
 
@@ -195,6 +205,10 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.gameOver || this.paused || this.waitingForStart || this.waitingForBonus) return;
+    if (this.training) {
+      this.stepMonsters(delta);
+      return;
+    }
     if (this.waveRunner.tick(delta, this.monsters.length, this.spawnPace())) {
       this.spawnMonster();
       if (this.canSpawnExtra() && this.waveEvent?.kind === 'siege' && Math.random() < 0.25) {
@@ -236,30 +250,167 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  // ── Стартовая инструкция ──────────────────────────────────────────
+  // ── Обучение на поле ──────────────────────────────────────────────
 
-  /**
-   * Показывает правила и морозит партию: спавн, движение и набор слова
-   * недоступны, пока игрок не нажмёт «В бой».
-   */
-  private showIntro(): void {
-    // Опытный игрок сразу попадает в бой. Обучение можно открыть из меню.
-    if (hasSeenTutorial() && !this.forceTutorial) {
-      this.startGame();
+  private startTraining(): void {
+    this.training = true;
+    this.waitingForStart = false;
+    this.trainingStepIndex = 0;
+    this.trainingFinished = false;
+    this.runStartedAt = 0;
+    this.spawnTrainingStep();
+  }
+
+  private spawnTrainingStep(): void {
+    if (!this.training || this.trainingFinished) return;
+    if (this.trainingStepIndex >= TRAINING_STEPS.length) {
+      this.showTrainingFinale();
       return;
     }
-    this.waitingForStart = true;
-    this.introScreen = new HowToPlayScreen(this, () => {
-      markTutorialSeen();
-      this.startGame();
+
+    const step = TRAINING_STEPS[this.trainingStepIndex];
+    this.typing.clear();
+    this.showTrainingHint(step.title, step.instruction);
+
+    const config = {
+      ...getWaveConfig(1),
+      totalMonsters: 1,
+      maxConcurrent: 1,
+      minWordLen: 3,
+      maxWordLen: 4,
+      trapChance: 0,
+      specialChance: 0,
+      speed: TRAINING_MONSTER_SPEED,
+    };
+    const monster = createMonster(this, config, this.monsters, step.kind);
+    monster.speed = TRAINING_MONSTER_SPEED;
+    if (monster.kind === 'bomb') {
+      this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
+    }
+    this.monsters.push(monster);
+    this.hud.update(this.takeSnapshot());
+  }
+
+  private showTrainingHint(title: string, instruction: string): void {
+    this.trainingHint?.destroy();
+    const { width, height } = this.scale;
+    const portrait = height > width;
+    const centerX = width / 2;
+    const panelWidth = Math.min(width - 40, 760);
+    const y = portrait ? 190 : 140;
+
+    const container = this.add.container(0, 0).setDepth(24);
+    const background = this.add
+      .rectangle(centerX, y, panelWidth, portrait ? 92 : 78, SHAPE_COLORS.panel, 0.94)
+      .setStrokeStyle(2, SHAPE_COLORS.accentAlt);
+    const header = this.add
+      .text(
+        centerX - panelWidth / 2 + 18,
+        y - (portrait ? 30 : 24),
+        `ОБУЧЕНИЕ ${this.trainingStepIndex + 1}/${TRAINING_STEPS.length} · ${title}`,
+        uiText(portrait ? '14px' : '15px', TEXT_COLORS.accent, true),
+      )
+      .setOrigin(0, 0.5);
+    const text = this.add
+      .text(
+        centerX,
+        y + (portrait ? 14 : 10),
+        instruction,
+        uiText(portrait ? '15px' : '16px', TEXT_COLORS.onField),
+      )
+      .setOrigin(0.5)
+      .setAlign('center')
+      .setWordWrapWidth(panelWidth - 36);
+    const skip = this.add
+      .text(
+        centerX + panelWidth / 2 - 16,
+        y - (portrait ? 30 : 24),
+        'Пропустить →',
+        uiText('13px', TEXT_COLORS.hint, true),
+      )
+      .setOrigin(1, 0.5)
+      .setInteractive({ useHandCursor: true });
+    skip.on('pointerdown', () => this.skipTraining());
+
+    container.add([background, header, text, skip]);
+    this.trainingHint = container;
+  }
+
+  private advanceTraining(): void {
+    if (!this.training || this.trainingFinished) return;
+    this.trainingStepIndex += 1;
+    if (this.trainingStepIndex >= TRAINING_STEPS.length) {
+      this.showTrainingFinale();
+      return;
+    }
+    this.time.delayedCall(450, () => {
+      if (this.training && !this.trainingFinished) this.spawnTrainingStep();
     });
   }
 
-  /** Убирает инструкцию и запускает первую волну. */
+  private showTrainingFinale(): void {
+    if (!this.training || this.trainingFinished) return;
+    this.trainingFinished = true;
+    this.waitingForStart = true;
+    this.typing.clear();
+    this.trainingHint?.destroy();
+    this.trainingHint = null;
+
+    const { width, height } = this.scale;
+    const portrait = height > width;
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    this.add
+      .rectangle(centerX, centerY, width, height, SHAPE_COLORS.overlay, 0.9)
+      .setDepth(45)
+      .setInteractive();
+    this.add
+      .text(
+        centerX,
+        centerY - (portrait ? 150 : 110),
+        'Обучение пройдено',
+        uiText(portrait ? '30px' : '38px', TEXT_COLORS.accent, true),
+      )
+      .setOrigin(0.5)
+      .setDepth(46);
+    this.add
+      .text(
+        centerX,
+        centerY - (portrait ? 60 : 30),
+        'События волн: Туман, Осада, Тишина, Рывок.\n' +
+          'Щит прикрывает соседа, босс требует три слова.\n' +
+          'После каждой 2-й волны выбирай одну способность —\n' +
+          'повторный выбор усиливает её.',
+        uiText(portrait ? '16px' : '18px', TEXT_COLORS.primary),
+      )
+      .setOrigin(0.5)
+      .setAlign('center')
+      .setDepth(46);
+    const button = createButton(this, centerX, centerY + (portrait ? 130 : 90), {
+      label: '▶ В бой',
+      width: 240,
+      height: 56,
+      onPress: () => this.finishTraining(),
+    });
+    button.setDepth(47);
+  }
+
+  private skipTraining(): void {
+    this.finishTraining();
+  }
+
+  private finishTraining(): void {
+    markTutorialSeen();
+    this.training = false;
+    this.trainingFinished = false;
+    this.waitingForStart = false;
+    this.scene.restart({ skipIntro: true });
+  }
+
+  /** Запускает первую волну обычного забега. */
   private startGame(): void {
     this.waitingForStart = false;
-    this.introScreen?.destroy();
-    this.introScreen = null;
     this.runStartedAt = this.time.now;
     this.startWave(1);
   }
@@ -433,7 +584,7 @@ export class GameScene extends Phaser.Scene {
       if (m.y >= this.baseY) reached.push(m);
     }
     for (const m of reached) this.monsterReachedBase(m);
-    this.updateBaseDanger();
+    if (!this.training) this.updateBaseDanger();
   }
 
   private updateBaseDanger(): void {
@@ -483,6 +634,9 @@ export class GameScene extends Phaser.Scene {
 
     if (monster.kind === 'bomb' && !chained) {
       this.detonate(monster);
+    }
+    if (this.training) {
+      this.advanceTraining();
     }
   }
 
@@ -638,6 +792,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private triggerTrap(monster: Monster): void {
+    if (this.training) {
+      this.typing.clear();
+      this.feedback.dangerFlash();
+      playTypo();
+      this.feedback.floatingText(monster.x, monster.y, 'Это обманка! Не печатай.', TEXT_COLORS.danger);
+      return;
+    }
+
     this.trapsTriggered += 1;
     this.scoreKeeper.breakCombo();
     this.typing.clear();
@@ -662,6 +824,22 @@ export class GameScene extends Phaser.Scene {
   private monsterReachedBase(monster: Monster): void {
     if (matchesTyped(monster, this.typing.value)) {
       this.typing.clear();
+    }
+
+    if (this.training) {
+      if (monster.isTrap) {
+        this.feedback.floatingText(monster.x, this.baseY - 20, 'Обманка прошла — так и надо', TEXT_COLORS.success);
+        this.removeMonster(monster);
+        this.advanceTraining();
+        return;
+      }
+      // В обучении монстр не отнимает жизнь, а возвращается наверх:
+      // игрок повторяет попытку, пока не наберёт слово правильно.
+      monster.y = MONSTER_SPAWN_Y;
+      monster.container.y = monster.y;
+      this.typing.clear();
+      this.feedback.floatingText(monster.x, this.baseY - 30, 'Не успел — попробуй ещё раз', TEXT_COLORS.danger);
+      return;
     }
 
     if (monster.isTrap) {
@@ -760,6 +938,7 @@ export class GameScene extends Phaser.Scene {
    * Каждая следующая волна чуть плотнее предыдущей.
    */
   private checkWaveEnd(): void {
+    if (this.training) return;
     if (this.gameOver || this.waitingForBonus) return;
     if (this.lives <= 0) return;
     if (!this.waveRunner.isFinished(this.monsters.length)) return;
