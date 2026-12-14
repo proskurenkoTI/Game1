@@ -47,6 +47,7 @@ export class TypingInput {
   onChange: ((typed: string) => void) | null = null;
 
   private typed = '';
+  private inputBox: Phaser.GameObjects.Rectangle;
   private inputText: Phaser.GameObjects.Text;
   private cursorText: Phaser.GameObjects.Text;
 
@@ -70,7 +71,7 @@ export class TypingInput {
       .rectangle(width / 2, inputLineY + 4, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.shadow, 0.55)
       .setDepth(-1);
 
-    scene.add
+    this.inputBox = scene.add
       .rectangle(width / 2, inputLineY, width - 40, INPUT_BOX_HEIGHT, SHAPE_COLORS.panelAlt)
       .setStrokeStyle(2, SHAPE_COLORS.line)
       .setDepth(0);
@@ -110,6 +111,16 @@ export class TypingInput {
 
   clear(): void {
     this.setValue('');
+  }
+
+  /** Короткая зелёная вспышка строки ввода после успешного слова. */
+  pulseSuccess(): void {
+    this.inputBox.setStrokeStyle(3, SHAPE_COLORS.button);
+    this.inputBox.setFillStyle(SHAPE_COLORS.buttonHover, 0.22);
+    this.inputBox.scene.time.delayedCall(140, () => {
+      this.inputBox.setStrokeStyle(2, SHAPE_COLORS.line);
+      this.inputBox.setFillStyle(SHAPE_COLORS.panelAlt, 1);
+    });
   }
 
   /**

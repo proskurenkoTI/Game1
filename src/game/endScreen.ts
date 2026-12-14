@@ -27,7 +27,7 @@ export interface EndScreenData {
   onHome: () => void;
 }
 
-const RESTART_LABEL = 'Ещё';
+const RESTART_LABEL = 'Ещё раз';
 const HOME_LABEL = 'Домой';
 const BUTTON_WIDTH = 200;
 const BUTTON_HEIGHT = 56;

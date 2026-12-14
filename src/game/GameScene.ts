@@ -564,6 +564,7 @@ export class GameScene extends Phaser.Scene {
       parts.join('  '),
       chained ? TEXT_COLORS.muted : TEXT_COLORS.success,
     );
+    this.typing.pulseSuccess();
     playKill();
     if (award.comboBonus > 0) playCombo();
   }

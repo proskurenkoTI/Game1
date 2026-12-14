@@ -10,7 +10,8 @@ import { createButton } from './uiButton';
 const DEPTH = 45;
 const OVERLAY_ALPHA = 0.88;
 const TITLE = 'Кого печатать';
-const SUBTITLE = 'Зелёная рамка — печатай. Красная — не печатай.';
+const SUBTITLE =
+  'Печатай слово над монстром.\nЗелёная рамка — печатай. Красная — не печатай.';
 const BUTTON_LABEL = '▶ В бой';
 const BUTTON_WIDTH = 240;
 const BUTTON_HEIGHT = 56;
@@ -68,7 +69,8 @@ export class HowToPlayScreen {
 
     const subtitleText = scene.add
       .text(centerX, subtitleY, SUBTITLE, uiText(portrait ? '14px' : '17px', TEXT_COLORS.subtitle))
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setAlign('center');
 
     const cards: Phaser.GameObjects.GameObject[] = [];
     MONSTERS.forEach((monster, index) => {
