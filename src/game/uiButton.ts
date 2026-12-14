@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
+import { createIcon, type IconKind } from './uiIcons';
 
 export interface ButtonOptions {
   label: string;
@@ -13,6 +14,8 @@ export interface ButtonOptions {
   fontSize?: string;
   /** Основная заливка или контурная кнопка. */
   variant?: 'primary' | 'secondary';
+  /** Необязательная векторная иконка. */
+  icon?: IconKind;
   onPress: () => void;
 }
 
@@ -54,21 +57,34 @@ export function createButton(
     .setStrokeStyle(2, primary ? SHAPE_COLORS.buttonBorder : SHAPE_COLORS.line)
     .setInteractive({ useHandCursor: true });
 
-  const label = scene.add
-    .text(
-      0,
-      0,
-      options.label,
-      uiText(
-        options.fontSize ?? '22px',
-        primary ? TEXT_COLORS.onButton : TEXT_COLORS.primary,
-        true,
-      ),
-    )
-    .setOrigin(0.5)
-    .setAlign('center');
+  const label = options.label
+    ? scene.add
+        .text(
+          0,
+          0,
+          options.label,
+          uiText(
+            options.fontSize ?? '22px',
+            primary ? TEXT_COLORS.onButton : TEXT_COLORS.primary,
+            true,
+          ),
+        )
+        .setOrigin(0.5)
+        .setAlign('center')
+    : null;
 
-  button.add([shadow, background, label]);
+  const icon = options.icon
+    ? createIcon(
+        scene,
+        options.icon,
+        Math.min(options.width, options.height) * 0.52,
+        SHAPE_COLORS.buttonBorder,
+      )
+    : null;
+
+  button.add([shadow, background]);
+  if (label) button.add(label);
+  if (icon) button.add(icon);
 
   background.on('pointerdown', () => {
     scene.tweens.add({ targets: button, scale: PRESS_SCALE, duration: 55 });

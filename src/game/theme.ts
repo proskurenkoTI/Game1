@@ -15,6 +15,14 @@ type TextStyle = Phaser.Types.GameObjects.Text.TextStyle;
 const FONT_UI = 'system-ui, sans-serif';
 const FONT_MONO = 'monospace';
 
+/**
+ * Текст рисуется в текстуру с запасом по разрешению (минимум 2x).
+ * Canvas масштабируется под экран через FIT, поэтому текст без запаса
+ * выглядит размытым, особенно на дисплеях с высоким DPI.
+ */
+const TEXT_RESOLUTION =
+  typeof window === 'undefined' ? 2 : Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+
 export type ThemeName = 'dark' | 'light';
 
 /**
@@ -189,13 +197,16 @@ export function getCanvasBackground(): string {
   return PALETTES[currentTheme].canvas;
 }
 
-/** Ставит фон камеры и рисует общий фон со свечением и сеткой. */
-export function applyCanvasTheme(scene: Phaser.Scene): void {
+/**
+ * Ставит фон камеры и рисует общий фон со свечением и сеткой.
+ * decorations = false убирает кусты и ромашки (например, в главном меню).
+ */
+export function applyCanvasTheme(scene: Phaser.Scene, decorations = true): void {
   scene.cameras.main.setBackgroundColor(getCanvasBackground());
-  drawBackdrop(scene);
+  drawBackdrop(scene, decorations);
 }
 
-function drawBackdrop(scene: Phaser.Scene): void {
+function drawBackdrop(scene: Phaser.Scene, decorations: boolean): void {
   const { width, height } = scene.scale;
   scene.add
     .rectangle(width / 2, height / 2, width, height, SHAPE_COLORS.canvas)
@@ -231,6 +242,8 @@ function drawBackdrop(scene: Phaser.Scene): void {
       tufts.lineBetween(x + 4, y, x, y - 7);
     }
   }
+
+  if (!decorations) return;
 
   const bushes: [number, number, number][] = [
     [0.08, 0.2, 1],
@@ -319,11 +332,11 @@ export function toggleTheme(): ThemeName {
 /** Стиль обычного UI-текста. */
 export function uiText(size: string, color: string, bold = false): TextStyle {
   return bold
-    ? { fontFamily: FONT_UI, fontSize: size, color, fontStyle: 'bold' }
-    : { fontFamily: FONT_UI, fontSize: size, color };
+    ? { fontFamily: FONT_UI, fontSize: size, color, fontStyle: 'bold', resolution: TEXT_RESOLUTION }
+    : { fontFamily: FONT_UI, fontSize: size, color, resolution: TEXT_RESOLUTION };
 }
 
 /** Стиль текста строки ввода (моноширинный, чтобы курсор не «прыгал»). */
 export function monoText(size: string, color: string): TextStyle {
-  return { fontFamily: FONT_MONO, fontSize: size, color };
+  return { fontFamily: FONT_MONO, fontSize: size, color, resolution: TEXT_RESOLUTION };
 }

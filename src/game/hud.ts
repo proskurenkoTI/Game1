@@ -42,7 +42,7 @@ const HEART_LOST = '♡';
 
 const HUD_DEPTH = 5;
 
-const SIDE_MARGIN = 24;
+const SIDE_MARGIN = 36;
 const RIGHT_TEXT_Y = [20, 56, 92, 124, 156, 188, 220]; // волна, осталось, жизни, серия, счёт, бонусы, событие
 
 const ABILITY_HEIGHT = 42;
@@ -53,15 +53,12 @@ const ABILITY_SLOTS: { kind: DefenseBonusKind; icon: IconKind; color: number }[]
   { kind: 'chain', icon: 'chain', color: SHAPE_COLORS.buttonBorder },
   { kind: 'engineer', icon: 'shield', color: SHAPE_COLORS.accentAlt },
   { kind: 'bombardier', icon: 'bomb', color: SHAPE_COLORS.trapTint },
-  { kind: 'comboMaster', icon: 'flame', color: SHAPE_COLORS.accentAlt },
+  { kind: 'comboMaster', icon: 'flame', color: SHAPE_COLORS.sun },
 ];
 
 const BUTTON_SIZE = 48;
 const BUTTON_Y = 44;
 const BUTTON_GAP = 12;
-
-const HOME_LABEL = '⌂';
-const PAUSE_LABEL = 'II';
 
 export class Hud {
   private waveText!: Phaser.GameObjects.Text;
@@ -86,7 +83,8 @@ export class Hud {
 
     // Кнопка «Домой» — выход в главное меню.
     createButton(scene, SIDE_MARGIN, BUTTON_Y, {
-      label: HOME_LABEL,
+      label: '',
+      icon: 'home',
       width: BUTTON_SIZE,
       height: BUTTON_SIZE,
       onPress: options.onHome,
@@ -94,7 +92,8 @@ export class Hud {
 
     // Кнопка паузы — кликабельна, вызывает togglePause.
     createButton(scene, SIDE_MARGIN + BUTTON_SIZE + BUTTON_GAP, BUTTON_Y, {
-      label: PAUSE_LABEL,
+      label: '',
+      icon: 'pause',
       width: BUTTON_SIZE,
       height: BUTTON_SIZE,
       onPress: options.onPause,
