@@ -197,40 +197,40 @@ export function applyCanvasTheme(scene: Phaser.Scene): void {
 
 function drawBackdrop(scene: Phaser.Scene): void {
   const { width, height } = scene.scale;
-
   scene.add
     .rectangle(width / 2, height / 2, width, height, SHAPE_COLORS.canvas)
     .setDepth(-100);
 
-  // Газон: широкие чередующиеся полосы, как на лужайке.
-  const stripes = 8;
-  const stripeHeight = height / stripes;
-  for (let i = 0; i < stripes; i += 1) {
+  // Мягкие пятна света вместо жёстких полос газона.
+  const patches: [number, number, number, number][] = [
+    [0.18, 0.2, 0.2, 0.12],
+    [0.82, 0.36, 0.26, 0.09],
+    [0.26, 0.7, 0.28, 0.08],
+    [0.72, 0.86, 0.2, 0.1],
+  ];
+  for (const [fx, fy, fr, alpha] of patches) {
     scene.add
-      .rectangle(
-        width / 2,
-        i * stripeHeight + stripeHeight / 2,
-        width,
-        stripeHeight,
-        i % 2 === 0 ? SHAPE_COLORS.lawnLight : SHAPE_COLORS.lawnDark,
-        0.55,
-      )
+      .circle(width * fx, height * fy, width * fr, SHAPE_COLORS.lawnLight, alpha)
       .setDepth(-99);
   }
 
-  // Солнце в углу и мягкий ореол.
-  const sunX = width * 0.86;
-  const sunY = height * 0.1;
-  const sunRadius = Math.min(width, height) * 0.075;
-  scene.add
-    .circle(sunX, sunY, sunRadius * 1.8, SHAPE_COLORS.sun, 0.08)
-    .setDepth(-98);
-  scene.add
-    .circle(sunX, sunY, sunRadius, SHAPE_COLORS.sun, 0.65)
-    .setDepth(-98);
-  scene.add
-    .circle(sunX - sunRadius * 0.25, sunY - sunRadius * 0.25, sunRadius * 0.35, 0xfff4c2, 0.5)
-    .setDepth(-97);
+  // Мелкая текстура травы: короткие травинки, а не полосы.
+  const tufts = scene.add.graphics().setDepth(-98);
+  tufts.lineStyle(2, SHAPE_COLORS.bushLight, 0.22);
+  const columns = width < height ? 7 : 10;
+  const rows = width < height ? 10 : 6;
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < columns; col += 1) {
+      const x =
+        width * ((col + 0.5) / columns) +
+        (((row * 13 + col * 7) % 11) - 5);
+      const y =
+        height * ((row + 0.5) / rows) +
+        (((row * 5 + col * 11) % 9) - 4);
+      tufts.lineBetween(x - 4, y, x, y - 7);
+      tufts.lineBetween(x + 4, y, x, y - 7);
+    }
+  }
 
   const bushes: [number, number, number][] = [
     [0.08, 0.2, 1],
