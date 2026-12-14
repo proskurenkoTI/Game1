@@ -9,7 +9,7 @@ flowchart TD
 
     subgraph Scenes[Сцены Phaser]
         Menu[MenuScene]
-        Settings[SettingsScene]
+        Settings[SettingsScene<br/>настройки]
         Records[RecordsScene]
         Game[GameScene]
         AlphaLevels[AlphabetLevelsScene]
@@ -24,7 +24,7 @@ flowchart TD
 
     subgraph Core[Игровое ядро]
         Waves[waves.ts<br/>WaveRunner]
-        Monsters[monsters.ts]
+        Monsters[monsters.ts<br/>враги]
         Typing[typingInput.ts]
         Scoring[scoring.ts]
         GameConfig[gameConfig.ts<br/>баланс, волны, фазы]
@@ -52,27 +52,32 @@ flowchart TD
     Game --> Bonus
     Game --> End
     Game --> HowTo
-    UI --> Theme
 
     subgraph State[Состояние и сохранения]
+        RunState[Состояние забега<br/>жизни, счёт, волна, фаза]
         Storage[localStorage]
         Stats[defenseStats.ts]
         Daily[dailyChallenge.ts]
         AlphabetProgress[alphabetProgress.ts]
     end
 
+    Game --> RunState
     Game --> Stats
     Game --> Daily
+    RunState --> Hud
     Menu --> Storage
     Settings --> Storage
     Records --> Stats
     AlphaLevels --> AlphabetProgress
 
     subgraph Input[Ввод]
+        Player[Игрок]
         Keyboard[Клавиатура]
         Mobile[mobileInput.ts]
     end
 
+    Player --> Keyboard
+    Player --> Mobile
     Keyboard --> Typing
     Mobile --> Typing
 ```
