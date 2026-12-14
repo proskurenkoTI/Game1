@@ -367,16 +367,17 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const portrait = height > width;
     const centerX = width / 2;
-    const centerY = height / 2;
 
     this.add
-      .rectangle(centerX, centerY, width, height, SHAPE_COLORS.overlay, 0.9)
+      .rectangle(centerX, height / 2, width, height, SHAPE_COLORS.overlay, 0.92)
       .setDepth(45)
       .setInteractive();
+
+    const titleY = portrait ? 70 : 54;
     this.add
       .text(
         centerX,
-        centerY - (portrait ? 150 : 110),
+        titleY,
         'Обучение пройдено',
         uiText(portrait ? '30px' : '38px', TEXT_COLORS.accent, true),
       )
@@ -385,17 +386,82 @@ export class GameScene extends Phaser.Scene {
     this.add
       .text(
         centerX,
-        centerY - (portrait ? 60 : 30),
-        'События волн: Туман, Осада, Тишина, Рывок.\n' +
-          'Щит прикрывает соседа, босс требует три слова.\n' +
-          'После каждой 2-й волны выбирай одну способность —\n' +
-          'повторный выбор усиливает её.',
-        uiText(portrait ? '16px' : '18px', TEXT_COLORS.primary),
+        titleY + 40,
+        'Что ещё встретится в забеге',
+        uiText(portrait ? '16px' : '18px', TEXT_COLORS.subtitle),
       )
       .setOrigin(0.5)
+      .setDepth(46);
+
+    const cardWidth = portrait ? width - 48 : (width - 72) / 2;
+    const gap = 24;
+    const cardsTop = portrait ? 150 : 120;
+    const cardHeight = portrait ? 230 : 250;
+    const leftX = portrait ? centerX : centerX - cardWidth / 2 - gap / 2;
+    const rightX = portrait ? centerX : centerX + cardWidth / 2 + gap / 2;
+    const eventsY = cardsTop;
+    const abilitiesY = portrait ? cardsTop + cardHeight + 20 : cardsTop;
+
+    const addInfoCard = (
+      x: number,
+      y: number,
+      heading: string,
+      lines: string,
+    ): void => {
+      this.add
+        .rectangle(x, y + cardHeight / 2, cardWidth, cardHeight, SHAPE_COLORS.panelAlt, 1)
+        .setStrokeStyle(2, SHAPE_COLORS.line)
+        .setDepth(46);
+      this.add
+        .text(x, y + 24, heading, uiText(portrait ? '17px' : '18px', TEXT_COLORS.accent, true))
+        .setOrigin(0.5)
+        .setDepth(46);
+      this.add
+        .text(
+          x - (cardWidth - 36) / 2,
+          y + 56,
+          lines,
+          uiText(portrait ? '15px' : '16px', TEXT_COLORS.primary),
+        )
+        .setOrigin(0, 0)
+        .setAlign('left')
+        .setWordWrapWidth(cardWidth - 36)
+        .setDepth(46);
+    };
+
+    addInfoCard(
+      leftX,
+      eventsY,
+      'СОБЫТИЯ ВОЛН',
+      '• Туман — чаще появляются призраки\n' +
+        '• Осада — монстры приходят парами\n' +
+        '• Тишина — обманок нет, поле плотнее\n' +
+        '• Рывок — монстры падают быстрее',
+    );
+    addInfoCard(
+      rightX,
+      abilitiesY,
+      'СПОСОБНОСТИ',
+      '• Цепная реакция — срезает буквы у ближайшей цели\n' +
+        '• Инженер базы — щиты, поглощающие прорывы\n' +
+        '• Бомбардир — шире взрыв бомб и больше очков за цепь\n' +
+        '• Комбо-мастер — больше очков за серию и легче лечение',
+    );
+
+    const noteY = portrait ? abilitiesY + cardHeight + 26 : cardsTop + cardHeight + 26;
+    this.add
+      .text(
+        centerX,
+        noteY,
+        'После каждой 2-й волны выбирай одну способность.\n' +
+          'Повторный выбор усиливает её до 5 уровня.',
+        uiText(portrait ? '16px' : '17px', TEXT_COLORS.subtitle),
+      )
+      .setOrigin(0.5, 0)
       .setAlign('center')
       .setDepth(46);
-    const button = createButton(this, centerX, centerY + (portrait ? 130 : 90), {
+
+    const button = createButton(this, centerX, portrait ? 800 : 500, {
       label: '▶ В бой',
       width: 240,
       height: 56,
