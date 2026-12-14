@@ -42,7 +42,7 @@ flowchart TD
         Pause[pauseScreen.ts]
         Bonus[bonusScreen.ts]
         End[endScreen.ts]
-        HowTo[howToPlayScreen.ts]
+        HowTo[howToPlayScreen.ts<br/>обучение]
         Theme[theme.ts / uiButton.ts / uiIcons.ts]
     end
 
@@ -59,11 +59,13 @@ flowchart TD
         Stats[defenseStats.ts]
         Daily[dailyChallenge.ts]
         AlphabetProgress[alphabetProgress.ts]
+        TutorialProgress[tutorialProgress.ts]
     end
 
     Game --> RunState
     Game --> Stats
     Game --> Daily
+    Game --> TutorialProgress
     RunState --> Hud
     Menu --> Storage
     Settings --> Storage
@@ -95,6 +97,8 @@ flowchart TD
 - `hud.ts` только показывает снимок состояния (`HudSnapshot`) и не меняет игру.
 - `feedback.ts` отвечает за визуальные реакции: всплывающие очки, баннеры волн,
   события, переход во вторую фазу, вспышки и тряску камеры.
+- `howToPlayScreen.ts` — пошаговое обучение; `tutorialProgress.ts` хранит флаг
+  прохождения, чтобы опытный игрок сразу попадал в бой.
 - `gameConfig.ts` — единое место для баланса: жизни, очки, волны, боссы, бонусы
   и параметры фаз.
 - `localStorage` читают и пишут `defenseStats.ts`, `dailyChallenge.ts`,
