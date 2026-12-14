@@ -10,7 +10,7 @@ import { createButton } from './uiButton';
 
 const DEPTH = 45;
 const OVERLAY_ALPHA = 0.92;
-const STEPS = 4;
+const STEPS = 5;
 const DRILL_WORD = 'кот';
 const BUTTON_WIDTH = 180;
 const BUTTON_HEIGHT = 50;
@@ -115,7 +115,8 @@ export class HowToPlayScreen {
     if (this.step === 0) this.renderGoal(centerX, portrait);
     if (this.step === 1) this.renderTypingDrill(centerX, portrait);
     if (this.step === 2) this.renderTrap(centerX, portrait);
-    if (this.step === 3) this.renderAbilities(centerX, portrait);
+    if (this.step === 3) this.renderOtherMonsters(centerX, portrait);
+    if (this.step === 4) this.renderAbilities(centerX, portrait);
 
     this.renderFooter(centerX, width, height, portrait);
   }
@@ -214,6 +215,40 @@ export class HowToPlayScreen {
       .setWordWrapWidth(portrait ? 440 : 620);
 
     this.container.add([title, word, mark, avatar, hint]);
+  }
+
+  private renderOtherMonsters(centerX: number, portrait: boolean): void {
+    const title = this.scene.add
+      .text(centerX, portrait ? 118 : 96, 'Другие монстры', uiText(portrait ? '23px' : '28px', TEXT_COLORS.primary, true))
+      .setOrigin(0.5);
+
+    const list = this.scene.add
+      .text(
+        centerX,
+        portrait ? 180 : 150,
+        'Анаграмма — печатай задом наперёд\n' +
+          'Два слова — оба слова через пробел\n' +
+          'Прыгун — двигается по полю\n' +
+          'Призрак — почти исчезает\n' +
+          'Бомба — взрывает соседей\n' +
+          'Щит — прикрывает соседа\n' +
+          'Лекарь — возвращает жизнь\n' +
+          'Босс — три слова подряд',
+        uiText(portrait ? '15px' : '17px', TEXT_COLORS.primary),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center');
+
+    const hint = this.scene.add
+      .text(
+        centerX,
+        portrait ? 480 : 390,
+        'Особые монстры появляются на поздних волнах.',
+        uiText(portrait ? '15px' : '17px', TEXT_COLORS.subtitle),
+      )
+      .setOrigin(0.5);
+
+    this.container.add([title, list, hint]);
   }
 
   private renderAbilities(centerX: number, portrait: boolean): void {
