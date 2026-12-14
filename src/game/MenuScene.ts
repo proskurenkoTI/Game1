@@ -11,7 +11,6 @@ import { createIcon, type IconKind } from './uiIcons';
 const TITLE = 'ПЕЧАТАЙ И СТРЕЛЯЙ';
 const TAGLINE = 'ЗАЩИТИ ГАЗОН СЛОВАМИ';
 const PANEL_LABEL = 'ВЫБЕРИ РЕЖИМ';
-const ABILITY_HINT = 'Способности выпадают каждые 2 волны';
 
 const DEFENSE_TITLE = 'Оборона базы';
 const DEFENSE_DESCRIPTION = 'Волны, зомби, боссы и способности';
@@ -43,11 +42,11 @@ export class MenuScene extends Phaser.Scene {
     const panelWidth = portrait ? width - 32 : 520;
     this.drawWoodPanel(centerX, panelTop + panelHeight / 2, panelWidth, panelHeight);
 
-    const labelY = panelTop + 24;
+    const labelY = panelTop + 22;
     this.add
-      .text(centerX, labelY, PANEL_LABEL, uiText(portrait ? '13px' : '14px', TEXT_COLORS.onField, true))
+      .text(centerX, labelY, PANEL_LABEL, uiText(portrait ? '15px' : '16px', TEXT_COLORS.onField, true))
       .setOrigin(0.5)
-      .setAlpha(0.85);
+      .setStroke('#3f2410', 3);
 
     const cardWidth = portrait ? Math.min(width - 88, 430) : 440;
     const cardHeight = portrait ? 96 : 88;
@@ -99,16 +98,6 @@ export class MenuScene extends Phaser.Scene {
       'Настройки',
       () => this.openSettings(),
     );
-
-    this.add
-      .text(
-        centerX,
-        panelTop + panelHeight - (portrait ? 176 : 116),
-        ABILITY_HINT,
-        uiText('12px', TEXT_COLORS.onField, true),
-      )
-      .setOrigin(0.5)
-      .setAlpha(0.72);
 
     this.drawMenuZombie('normal', portrait ? width * 0.18 : width * 0.1, portrait ? height * 0.88 : height * 0.86, portrait ? 1.6 : 2.05);
     this.drawMenuZombie('jumper', portrait ? width * 0.84 : width * 0.9, portrait ? height * 0.91 : height * 0.88, portrait ? 1.4 : 1.85);
@@ -407,9 +396,8 @@ export class MenuScene extends Phaser.Scene {
       .setStroke('#2b1a0c', 5)
       .setDepth(11);
     this.add
-      .text(centerX, y + 24, TAGLINE, uiText(width < 500 ? '10px' : '12px', '#ffe9b8', true))
+      .text(centerX, y + 24, TAGLINE, uiText(width < 500 ? '11px' : '13px', '#ffe9b8', true))
       .setOrigin(0.5)
-      .setAlpha(0.9)
       .setDepth(11);
   }
 
@@ -467,10 +455,10 @@ export class MenuScene extends Phaser.Scene {
     iconContainer.setPosition(-width / 2 + 38, 0);
 
     const titleText = this.add
-      .text(-width / 2 + 70, -14, title, uiText('22px', TEXT_COLORS.primary, true))
+      .text(-width / 2 + 70, -15, title, uiText('24px', TEXT_COLORS.primary, true))
       .setOrigin(0, 0.5);
     const descriptionText = this.add
-      .text(-width / 2 + 70, 16, description, uiText('13px', TEXT_COLORS.muted))
+      .text(-width / 2 + 70, 17, description, uiText('15px', TEXT_COLORS.subtitle))
       .setOrigin(0, 0.5)
       .setWordWrapWidth(width - 110);
 
@@ -528,7 +516,7 @@ export class MenuScene extends Phaser.Scene {
     const iconContainer = createIcon(this, icon, 24, SHAPE_COLORS.buttonBorder);
     iconContainer.setPosition(-width / 2 + 28, 0);
     const text = this.add
-      .text(-width / 2 + 48, 0, label, uiText('16px', TEXT_COLORS.primary, true))
+      .text(-width / 2 + 48, 0, label, uiText('17px', TEXT_COLORS.primary, true))
       .setOrigin(0, 0.5);
 
     container.add([shadow, background, iconContainer, text]);
