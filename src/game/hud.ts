@@ -125,20 +125,16 @@ export class Hud {
 
     // ── Правая сторона: статистика столбцом ─────────────────────────
 
-    scene.add
-      .rectangle(width - 12, 10, 228, 250, SHAPE_COLORS.panel, 0.55)
-      .setOrigin(1, 0)
-      .setStrokeStyle(1, SHAPE_COLORS.line)
-      .setDepth(-1);
-
     this.waveText = scene.add
-      .text(rightX, RIGHT_TEXT_Y[0], 'Волна 1', uiText('24px', TEXT_COLORS.primary, true))
+      .text(rightX, RIGHT_TEXT_Y[0], 'Волна 1', uiText('24px', TEXT_COLORS.onField, true))
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 4)
       .setDepth(HUD_DEPTH);
 
     this.remainingText = scene.add
-      .text(rightX, RIGHT_TEXT_Y[1], 'Осталось: 5', uiText('18px', TEXT_COLORS.muted))
+      .text(rightX, RIGHT_TEXT_Y[1], 'Осталось: 5', uiText('18px', TEXT_COLORS.onField))
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 3)
       .setDepth(HUD_DEPTH);
 
     this.livesText = scene.add
@@ -149,21 +145,25 @@ export class Hud {
         uiText('24px', TEXT_COLORS.danger),
       )
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 3)
       .setDepth(HUD_DEPTH);
 
     this.comboText = scene.add
       .text(rightX, RIGHT_TEXT_Y[3], '', uiText('16px', TEXT_COLORS.accent, true))
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 3)
       .setDepth(HUD_DEPTH);
 
     this.scoreText = scene.add
-      .text(rightX, RIGHT_TEXT_Y[4], 'Счёт: 0', uiText('24px', TEXT_COLORS.primary, true))
+      .text(rightX, RIGHT_TEXT_Y[4], 'Счёт: 0', uiText('24px', TEXT_COLORS.onField, true))
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 4)
       .setDepth(HUD_DEPTH);
 
     this.bonusText = scene.add
       .text(rightX, RIGHT_TEXT_Y[5], '', uiText('16px', TEXT_COLORS.accent, true))
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 3)
       .setDepth(HUD_DEPTH);
 
     this.eventText = scene.add
@@ -171,9 +171,10 @@ export class Hud {
         rightX,
         RIGHT_TEXT_Y[6],
         'Событие: обычная волна',
-        uiText('14px', TEXT_COLORS.hint),
+        uiText('14px', TEXT_COLORS.onField),
       )
       .setOrigin(1, 0)
+      .setStroke('#1f2a12', 3)
       .setDepth(HUD_DEPTH);
 
     // ── Подсказки ───────────────────────────────────────────────────

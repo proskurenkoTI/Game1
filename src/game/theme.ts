@@ -51,6 +51,9 @@ export type ShapeKey =
   | 'glow'
   | 'accentAlt'
   | 'sun'
+  | 'bush'
+  | 'bushLight'
+  | 'flower'
   | 'trapTint';
 
 interface Palette {
@@ -95,6 +98,9 @@ const PALETTES: Record<ThemeName, Palette> = {
       glow: 0x4d7a3a,
       accentAlt: 0x4b8fb8,
       sun: 0xd9b84a,
+      bush: 0x1f3a22,
+      bushLight: 0x2f5530,
+      flower: 0xe8e0c0,
       trapTint: 0xc94f45,
     },
     canvas: '#244a2a',
@@ -131,6 +137,9 @@ const PALETTES: Record<ThemeName, Palette> = {
       glow: 0xa7d963,
       accentAlt: 0x5ba9d6,
       sun: 0xffd34d,
+      bush: 0x3f7d20,
+      bushLight: 0x5b9e34,
+      flower: 0xfff8dc,
       trapTint: 0xc0392b,
     },
     canvas: '#6dbb43',
@@ -222,6 +231,71 @@ function drawBackdrop(scene: Phaser.Scene): void {
   scene.add
     .circle(sunX - sunRadius * 0.25, sunY - sunRadius * 0.25, sunRadius * 0.35, 0xfff4c2, 0.5)
     .setDepth(-97);
+
+  const bushes: [number, number, number][] = [
+    [0.08, 0.2, 1],
+    [0.9, 0.27, 0.85],
+    [0.07, 0.78, 0.9],
+    [0.92, 0.88, 0.8],
+  ];
+  for (const [fx, fy, scale] of bushes) {
+    drawBush(scene, width * fx, height * fy, scale);
+  }
+
+  const daisies: [number, number, number][] = [
+    [0.18, 0.11, 0.8],
+    [0.72, 0.16, 0.7],
+    [0.3, 0.56, 0.6],
+    [0.68, 0.64, 0.75],
+    [0.16, 0.9, 0.7],
+    [0.84, 0.74, 0.6],
+  ];
+  for (const [fx, fy, scale] of daisies) {
+    drawDaisy(scene, width * fx, height * fy, scale);
+  }
+}
+
+function drawBush(scene: Phaser.Scene, x: number, y: number, scale: number): void {
+  const bush = scene.add.container(x, y).setDepth(-97);
+  const parts: [number, number, number, number][] = [
+    [-28, 2, 20, 0.9],
+    [-9, -8, 24, 0.95],
+    [14, -5, 22, 0.9],
+    [32, 5, 18, 0.85],
+    [0, 10, 21, 0.95],
+  ];
+  parts.forEach(([px, py, radius, alpha], index) => {
+    bush.add(
+      scene.add.circle(
+        px,
+        py,
+        radius,
+        index % 2 === 0 ? SHAPE_COLORS.bush : SHAPE_COLORS.bushLight,
+        alpha,
+      ),
+    );
+  });
+  bush.setScale(scale);
+}
+
+function drawDaisy(scene: Phaser.Scene, x: number, y: number, scale: number): void {
+  const daisy = scene.add.container(x, y).setDepth(-96);
+  const petals = 5;
+  const petalDistance = 6;
+  for (let i = 0; i < petals; i += 1) {
+    const angle = (Math.PI * 2 * i) / petals - Math.PI / 2;
+    daisy.add(
+      scene.add.circle(
+        Math.cos(angle) * petalDistance,
+        Math.sin(angle) * petalDistance,
+        3.8,
+        SHAPE_COLORS.flower,
+        0.95,
+      ),
+    );
+  }
+  daisy.add(scene.add.circle(0, 0, 3, SHAPE_COLORS.sun, 1));
+  daisy.setScale(scale);
 }
 
 export function setTheme(theme: ThemeName): void {
