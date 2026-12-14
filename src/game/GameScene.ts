@@ -399,7 +399,6 @@ export class GameScene extends Phaser.Scene {
 
     if (monster.kind === 'boss') {
       this.bossSpawned = true;
-      this.feedback.waveBanner('БОСС!');
       this.cameras.main.flash(180, 120, 30, 30);
       playTrapWarning();
     } else if (monster.kind === 'shield') {
@@ -721,10 +720,11 @@ export class GameScene extends Phaser.Scene {
     this.hud.update(this.takeSnapshot());
     const bossLabel = wave % BOSS_EVERY_WAVES === 0 ? ' · БОСС' : '';
     if (phaseChanged) {
-      this.feedback.phaseBanner('ФАЗА 2 · МОНСТРЫ БЫСТРЕЕ');
+      // На волне перехода показываем только баннер фазы, иначе он
+      // накладывается на баннер волны и босса.
+      this.feedback.phaseBanner(`ФАЗА 2 · ВОЛНА ${wave}${bossLabel}`);
       playEvent();
-    }
-    if (this.waveEvent) {
+    } else if (this.waveEvent) {
       this.feedback.eventBanner(this.waveEvent.title, this.waveEvent.description);
       playEvent();
     } else {
