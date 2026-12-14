@@ -20,6 +20,21 @@ export const BONUS_INTERVAL_WAVES = 2;
 export const ENGINEER_SHIELD_MAX = 3;
 export const BOMB_RADIUS_PER_LEVEL = 0.1;
 
+// ── Фазы забега ───────────────────────────────────────────────────────
+/** Волна, с которой начинается вторая фаза. */
+export const PHASE_2_WAVE = 4;
+/** Во второй фазе монстры падают быстрее. */
+export const PHASE_2_SPEED_MULT = 1.15;
+/** Во второй фазе спавн чаще: pace > 1 ускоряет отсчёт кулдауна. */
+export const PHASE_2_SPAWN_PACE = 1.2;
+
+export type RunPhase = 1 | 2;
+
+/** Фаза зависит только от номера волны, поэтому рестарт сам возвращает первую. */
+export function getPhase(wave: number): RunPhase {
+  return wave >= PHASE_2_WAVE ? 2 : 1;
+}
+
 // ── Мини-боссы ────────────────────────────────────────────────────────
 /** Каждую N-ю волну среди монстров появляется босс. */
 export const BOSS_EVERY_WAVES = 5;

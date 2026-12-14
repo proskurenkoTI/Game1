@@ -9,7 +9,11 @@ import {
   BOSS_WAVE_MINIONS,
   ENGINEER_SHIELD_MAX,
   MAX_LIVES,
+  PHASE_2_SPAWN_PACE,
+  PHASE_2_SPEED_MULT,
   START_LIVES,
+  getPhase,
+  type RunPhase,
 } from './gameConfig';
 import {
   attachShield,
@@ -102,6 +106,8 @@ export class GameScene extends Phaser.Scene {
   private bossSpawned = false;
   private bossKills = 0;
   private runStartedAt = 0;
+  /** Текущая фаза забега: 1 — разогрев, 2 — повышенное давление. */
+  private phase: RunPhase = 1;
   private waveEvent: WaveEvent | null = null;
   private baseStage: BaseStage | null = null;
   private baseY = 0;
@@ -144,6 +150,7 @@ export class GameScene extends Phaser.Scene {
     this.bossSpawned = false;
     this.bossKills = 0;
     this.runStartedAt = 0;
+    this.phase = 1;
     this.waveEvent = null;
     this.baseStage = null;
     this.baseY = 0;
@@ -209,10 +216,14 @@ export class GameScene extends Phaser.Scene {
 
   /** Адаптивный темп: при потере жизней поле не давит так сильно. */
   private spawnPace(): number {
-    if (this.lives <= 1) return 0.65;
-    if (this.lives <= 2) return 0.85;
-    if (this.lives >= MAX_LIVES && this.scoreKeeper.combo >= 5) return 1.1;
-    return 1;
+    const base = this.lives <= 1
+      ? 0.65
+      : this.lives <= 2
+        ? 0.85
+        : this.lives >= MAX_LIVES && this.scoreKeeper.combo >= 5
+          ? 1.1
+          : 1;
+    return this.phase === 2 ? base * PHASE_2_SPAWN_PACE : base;
   }
 
   private canSpawnExtra(): boolean {
@@ -287,8 +298,13 @@ export class GameScene extends Phaser.Scene {
     if (!this.paused) return;
 
     // Игровое время шло и во время паузы, поэтому сдвигаем момент начала
-    // набора, чтобы отдых не съедал бонус за скорость слова.
-    shiftTypingStartedAt(this.monsters, this.time.now - this.pausedAt);
+    // набора и старт забега, чтобы отдых не съедал бонус за скорость слова
+    // и не попадал в итоговое время партии.
+    const pausedDuration = this.time.now - this.pausedAt;
+    shiftTypingStartedAt(this.monsters, pausedDuration);
+    if (this.runStartedAt > 0) {
+      this.runStartedAt += pausedDuration;
+    }
     this.closePause();
     playResume();
   }
@@ -394,7 +410,8 @@ export class GameScene extends Phaser.Scene {
       this.feedback.bombWarning(monster.x, monster.y, this.bombRadius());
     }
 
-    monster.speed *= this.waveEvent?.kind === 'rush' ? 1.1 : 1;
+    const phaseSpeed = this.phase === 2 ? PHASE_2_SPEED_MULT : 1;
+    monster.speed *= phaseSpeed * (this.waveEvent?.kind === 'rush' ? 1.1 : 1);
     this.monsters.push(monster);
     this.waveRunner.onSpawned();
   }
@@ -683,6 +700,9 @@ export class GameScene extends Phaser.Scene {
   private startWave(wave: number): void {
     this.waveRunner.start(wave);
     this.waveEvent = getWaveEvent(wave);
+    const phase = getPhase(wave);
+    const phaseChanged = phase !== this.phase;
+    this.phase = phase;
     if (wave % BOSS_EVERY_WAVES === 0) {
       // Босс-волна: только босс и несколько миньонов, без длинного потока.
       this.waveRunner.config.totalMonsters = BOSS_WAVE_MINIONS + 1;
@@ -700,6 +720,10 @@ export class GameScene extends Phaser.Scene {
     this.feedback.setBaseDanger(false);
     this.hud.update(this.takeSnapshot());
     const bossLabel = wave % BOSS_EVERY_WAVES === 0 ? ' · БОСС' : '';
+    if (phaseChanged) {
+      this.feedback.phaseBanner('ФАЗА 2 · МОНСТРЫ БЫСТРЕЕ');
+      playEvent();
+    }
     if (this.waveEvent) {
       this.feedback.eventBanner(this.waveEvent.title, this.waveEvent.description);
       playEvent();

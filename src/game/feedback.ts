@@ -90,6 +90,36 @@ export class Feedback {
     });
   }
 
+  /**
+   * Сообщение о переходе на новую фазу. Показывается ниже центра,
+   * чтобы не перекрывать баннер волны или события.
+   */
+  phaseBanner(text: string): void {
+    const { width, height } = this.scene.scale;
+    const banner = this.scene.add
+      .text(width / 2, height / 2 + 116, text, uiText('28px', TEXT_COLORS.onField, true))
+      .setOrigin(0.5)
+      .setStroke('#2b3a1a', 5)
+      .setDepth(BANNER_DEPTH)
+      .setAlpha(0);
+
+    this.scene.tweens.add({
+      targets: banner,
+      alpha: 1,
+      y: height / 2 + 100,
+      duration: 180,
+      ease: 'Back.easeOut',
+    });
+
+    this.scene.tweens.add({
+      targets: banner,
+      alpha: 0,
+      delay: 1300,
+      duration: 300,
+      onComplete: () => banner.destroy(),
+    });
+  }
+
   /** Крупный баннер события: появляется по центру примерно на секунду. */
   eventBanner(title: string, description: string): void {
     const { width, height } = this.scene.scale;
