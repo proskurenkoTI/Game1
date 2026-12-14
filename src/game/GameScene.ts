@@ -9,7 +9,6 @@ import {
   BOSS_WAVE_MINIONS,
   ENGINEER_SHIELD_MAX,
   MAX_LIVES,
-  MONSTER_SPAWN_Y,
   PHASE_2_SPAWN_PACE,
   PHASE_2_SPEED_MULT,
   START_LIVES,
@@ -284,6 +283,10 @@ export class GameScene extends Phaser.Scene {
     };
     const monster = createMonster(this, config, this.monsters, step.kind);
     monster.speed = TRAINING_MONSTER_SPEED;
+    // Учебный монстр стартует ниже панели подсказки, чтобы она его не закрывала.
+    const spawnY = this.trainingSpawnY();
+    monster.y = spawnY;
+    monster.container.y = spawnY;
     if (monster.kind === 'bomb') {
       this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
     }
@@ -291,24 +294,29 @@ export class GameScene extends Phaser.Scene {
     this.hud.update(this.takeSnapshot());
   }
 
+  private trainingSpawnY(): number {
+    return this.scale.height > this.scale.width ? 300 : 230;
+  }
+
   private showTrainingHint(title: string, instruction: string): void {
     this.trainingHint?.destroy();
     const { width, height } = this.scale;
     const portrait = height > width;
     const centerX = width / 2;
-    const panelWidth = Math.min(width - 40, 760);
+    const panelWidth = Math.min(width - 40, 680);
     const y = portrait ? 190 : 140;
 
     const container = this.add.container(0, 0).setDepth(24);
+    // Тёмная деревянная панель и светлый текст читаются в обеих темах.
     const background = this.add
-      .rectangle(centerX, y, panelWidth, portrait ? 92 : 78, SHAPE_COLORS.panel, 0.94)
-      .setStrokeStyle(2, SHAPE_COLORS.accentAlt);
+      .rectangle(centerX, y, panelWidth, portrait ? 92 : 78, 0x4a2f18, 0.96)
+      .setStrokeStyle(2, 0xc9a15c);
     const header = this.add
       .text(
         centerX - panelWidth / 2 + 18,
         y - (portrait ? 30 : 24),
         `ОБУЧЕНИЕ ${this.trainingStepIndex + 1}/${TRAINING_STEPS.length} · ${title}`,
-        uiText(portrait ? '14px' : '15px', TEXT_COLORS.accent, true),
+        uiText(portrait ? '14px' : '15px', '#ffe9b8', true),
       )
       .setOrigin(0, 0.5);
     const text = this.add
@@ -316,7 +324,7 @@ export class GameScene extends Phaser.Scene {
         centerX,
         y + (portrait ? 14 : 10),
         instruction,
-        uiText(portrait ? '15px' : '16px', TEXT_COLORS.onField),
+        uiText(portrait ? '15px' : '16px', '#fff8dc'),
       )
       .setOrigin(0.5)
       .setAlign('center')
@@ -326,7 +334,7 @@ export class GameScene extends Phaser.Scene {
         centerX + panelWidth / 2 - 16,
         y - (portrait ? 30 : 24),
         'Пропустить →',
-        uiText('13px', TEXT_COLORS.hint, true),
+        uiText('13px', '#f5c542', true),
       )
       .setOrigin(1, 0.5)
       .setInteractive({ useHandCursor: true });
@@ -835,7 +843,7 @@ export class GameScene extends Phaser.Scene {
       }
       // В обучении монстр не отнимает жизнь, а возвращается наверх:
       // игрок повторяет попытку, пока не наберёт слово правильно.
-      monster.y = MONSTER_SPAWN_Y;
+      monster.y = this.trainingSpawnY();
       monster.container.y = monster.y;
       this.typing.clear();
       this.feedback.floatingText(monster.x, this.baseY - 30, 'Не успел — попробуй ещё раз', TEXT_COLORS.danger);
