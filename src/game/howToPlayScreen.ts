@@ -1,39 +1,39 @@
 /**
- * Стартовый экран инструкции режима «Оборона базы»:
- * таблица монстров, которых можно и нельзя печатать, и кнопка «В бой».
+ * Стартовый экран инструкции «Обороны базы»:
+ * карточки с нарисованными монстрами и короткими тезисами.
  */
 import Phaser from 'phaser';
+import { createMonsterAvatar, type MonsterKind } from './monsters';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
 const DEPTH = 45;
 const OVERLAY_ALPHA = 0.88;
-
-const TITLE = 'Как играть';
-const SUBTITLE = 'Печатай слово над монстром. Обманку печатать нельзя.';
-
-interface MonsterRow {
-  name: string;
-  printable: boolean;
-  property: string;
-}
-
-const MONSTERS: MonsterRow[] = [
-  { name: 'Обычный', printable: true, property: 'набрать слово' },
-  { name: 'Анаграмма', printable: true, property: 'слово задом наперёд' },
-  { name: 'Два слова', printable: true, property: 'оба слова через пробел' },
-  { name: 'Прыгун', printable: true, property: 'смещается по полю' },
-  { name: 'Призрак', printable: true, property: 'временно исчезает' },
-  { name: 'Бомба', printable: true, property: 'взрыв снимает соседей' },
-  { name: 'Щит', printable: true, property: 'защищает соседа' },
-  { name: 'Лекарь', printable: true, property: 'возвращает жизнь' },
-  { name: 'Босс', printable: true, property: '3 фазы, +50 очков' },
-  { name: 'Обманка', printable: false, property: 'полный набор отнимает жизнь' },
-];
-
+const TITLE = 'Кого печатать';
+const SUBTITLE = 'Зелёная рамка — печатай. Красная — не печатай.';
 const BUTTON_LABEL = '▶ В бой';
 const BUTTON_WIDTH = 240;
 const BUTTON_HEIGHT = 56;
+
+interface MonsterCard {
+  kind: MonsterKind;
+  title: string;
+  action: string;
+  printable: boolean;
+}
+
+const MONSTERS: MonsterCard[] = [
+  { kind: 'normal', title: 'Обычный', action: 'СЛОВО', printable: true },
+  { kind: 'trap', title: 'Обманка', action: 'НЕ ПЕЧАТАЙ', printable: false },
+  { kind: 'anagram', title: 'Анаграмма', action: 'ЗАДОМ', printable: true },
+  { kind: 'composite', title: 'Два слова', action: '2 СЛОВА', printable: true },
+  { kind: 'jumper', title: 'Прыгун', action: 'СМЕЩАЕТСЯ', printable: true },
+  { kind: 'ghost', title: 'Призрак', action: 'ИСЧЕЗАЕТ', printable: true },
+  { kind: 'bomb', title: 'Бомба', action: 'ВЗРЫВ', printable: true },
+  { kind: 'shield', title: 'Щит', action: 'ЗАЩИТА', printable: true },
+  { kind: 'healer', title: 'Лекарь', action: '+1 ЖИЗНЬ', printable: true },
+  { kind: 'boss', title: 'Босс', action: '3 ФАЗЫ', printable: true },
+];
 
 export class HowToPlayScreen {
   private container: Phaser.GameObjects.Container;
@@ -49,123 +49,70 @@ export class HowToPlayScreen {
       .rectangle(centerX, height / 2, width, height, SHAPE_COLORS.overlay, OVERLAY_ALPHA)
       .setInteractive();
 
-    const titleY = portrait ? 74 : 38;
-    const subtitleY = titleY + 40;
-    const panelTop = portrait ? 150 : 100;
-    const panelWidth = portrait ? width - 40 : width - 80;
-    const panelHeight = portrait ? 470 : 400;
-    const panelCenterY = panelTop + panelHeight / 2;
-    const fontSize = portrait ? '13px' : '16px';
-    const headerSize = portrait ? '12px' : '14px';
-    const rowHeight = portrait ? 24 : 27;
-    const tableLeft = centerX - panelWidth / 2 + 24;
-    const printX = tableLeft + (portrait ? 150 : 280);
-    const propertyX = printX + (portrait ? 74 : 100);
-    const rowStart = panelTop + 58;
-    const buttonY = portrait ? panelTop + panelHeight + 58 : 558;
-
-    const panel = scene.add
-      .rectangle(
-        centerX,
-        panelCenterY,
-        panelWidth,
-        panelHeight,
-        SHAPE_COLORS.panelAlt,
-        0.96,
-      )
-      .setStrokeStyle(4, SHAPE_COLORS.buttonBorder);
+    const titleY = portrait ? 58 : 34;
+    const subtitleY = titleY + 38;
+    const columns = portrait ? 2 : 5;
+    const cardWidth = portrait ? Math.min(236, (width - 64) / 2) : 164;
+    const cardHeight = portrait ? 116 : 164;
+    const gapX = portrait ? 14 : 12;
+    const gapY = portrait ? 10 : 12;
+    const rows = Math.ceil(MONSTERS.length / columns);
+    const gridWidth = columns * cardWidth + (columns - 1) * gapX;
+    const gridHeight = rows * cardHeight + (rows - 1) * gapY;
+    const gridLeft = centerX - gridWidth / 2;
+    const gridTop = portrait ? 146 : 116;
 
     const titleText = scene.add
-      .text(centerX, titleY, TITLE, uiText('42px', TEXT_COLORS.primary, true))
+      .text(centerX, titleY, TITLE, uiText('40px', TEXT_COLORS.primary, true))
       .setOrigin(0.5);
 
     const subtitleText = scene.add
-      .text(centerX, subtitleY, SUBTITLE, uiText(portrait ? '15px' : '18px', TEXT_COLORS.subtitle))
+      .text(centerX, subtitleY, SUBTITLE, uiText(portrait ? '14px' : '17px', TEXT_COLORS.subtitle))
       .setOrigin(0.5);
 
-    const headerY = panelTop + 28;
-    const headers = [
-      scene.add
-        .text(tableLeft, headerY, 'МОНСТР', uiText(headerSize, TEXT_COLORS.hint, true))
-        .setOrigin(0, 0.5),
-      scene.add
-        .text(printX, headerY, 'ПЕЧАТАТЬ', uiText(headerSize, TEXT_COLORS.hint, true))
-        .setOrigin(0, 0.5),
-      scene.add
-        .text(propertyX, headerY, 'СВОЙСТВО', uiText(headerSize, TEXT_COLORS.hint, true))
-        .setOrigin(0, 0.5),
-    ];
-
-    const divider = scene.add
-      .rectangle(centerX, headerY + 18, panelWidth - 48, 2, SHAPE_COLORS.line, 0.55);
-
-    const rows: Phaser.GameObjects.GameObject[] = [];
+    const cards: Phaser.GameObjects.GameObject[] = [];
     MONSTERS.forEach((monster, index) => {
-      const y = rowStart + index * rowHeight;
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const x = gridLeft + cardWidth / 2 + col * (cardWidth + gapX);
+      const y = gridTop + cardHeight / 2 + row * (cardHeight + gapY);
+      const border = monster.printable ? SHAPE_COLORS.button : SHAPE_COLORS.trapTint;
 
-      if (!monster.printable) {
-        rows.push(
-          scene.add
-            .rectangle(
-              centerX,
-              y,
-              panelWidth - 40,
-              rowHeight - 2,
-              SHAPE_COLORS.trapTint,
-              0.12,
-            )
-            .setOrigin(0.5),
-        );
-      }
+      const card = scene.add.container(x, y);
+      const shadow = scene.add
+        .rectangle(0, 5, cardWidth, cardHeight, SHAPE_COLORS.shadow, 0.38)
+        .setOrigin(0.5);
+      const background = scene.add
+        .rectangle(0, 0, cardWidth, cardHeight, SHAPE_COLORS.panelAlt, 0.98)
+        .setStrokeStyle(3, border);
 
-      rows.push(
-        scene.add
-          .text(
-            tableLeft,
-            y,
-            monster.name,
-            uiText(fontSize, monster.printable ? TEXT_COLORS.primary : TEXT_COLORS.danger, true),
-          )
-          .setOrigin(0, 0.5),
-      );
-      rows.push(
-        scene.add
-          .text(
-            printX,
-            y,
-            monster.printable ? 'ДА' : 'НЕТ',
-            uiText(fontSize, monster.printable ? TEXT_COLORS.success : TEXT_COLORS.danger, true),
-          )
-          .setOrigin(0, 0.5),
-      );
-      rows.push(
-        scene.add
-          .text(
-            propertyX,
-            y,
-            monster.property,
-            uiText(fontSize, monster.printable ? TEXT_COLORS.muted : TEXT_COLORS.danger),
-          )
-          .setOrigin(0, 0.5),
-      );
+      const avatar = createMonsterAvatar(scene, monster.kind);
+      avatar.container.setPosition(0, portrait ? -28 : -42);
+      avatar.container.setScale(portrait ? 0.62 : 0.85);
 
-      if (index < MONSTERS.length - 1) {
-        rows.push(
-          scene.add
-            .rectangle(centerX, y + rowHeight / 2, panelWidth - 48, 1, SHAPE_COLORS.line, 0.3),
-        );
-      }
+      const nameText = scene.add
+        .text(
+          0,
+          portrait ? 8 : 18,
+          monster.title,
+          uiText(portrait ? '14px' : '16px', monster.printable ? TEXT_COLORS.primary : TEXT_COLORS.danger, true),
+        )
+        .setOrigin(0.5);
+
+      const actionText = scene.add
+        .text(
+          0,
+          portrait ? 32 : 46,
+          monster.action,
+          uiText(portrait ? '10px' : '12px', monster.printable ? TEXT_COLORS.success : TEXT_COLORS.danger, true),
+        )
+        .setOrigin(0.5);
+
+      card.add([shadow, background, avatar.container, nameText, actionText]);
+      cards.push(card);
     });
 
-    const note = scene.add
-      .text(
-        centerX,
-        panelTop + panelHeight - 24,
-        'Обманка выглядит как обычный монстр, но полный набор слова отнимает жизнь.',
-        uiText(portrait ? '12px' : '14px', TEXT_COLORS.muted),
-      )
-      .setOrigin(0.5)
-      .setWordWrapWidth(panelWidth - 48);
+    const buttonY = portrait ? height - 66 : gridTop + gridHeight + 54;
 
     const button = createButton(scene, centerX, buttonY, {
       label: BUTTON_LABEL,
@@ -175,17 +122,7 @@ export class HowToPlayScreen {
     });
 
     // Порядок важен: overlay первым, кнопка последней — иначе клик не дойдёт.
-    this.container.add([
-      overlay,
-      panel,
-      titleText,
-      subtitleText,
-      ...headers,
-      divider,
-      ...rows,
-      note,
-      button,
-    ]);
+    this.container.add([overlay, titleText, subtitleText, ...cards, button]);
   }
 
   destroy(): void {

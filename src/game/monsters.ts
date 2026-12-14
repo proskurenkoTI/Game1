@@ -61,7 +61,7 @@ const MONSTER_APPEARANCE: Record<
 };
 
 /** Рисует монстра из простых фигур — без эмодзи и внешних ассетов. */
-function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKind): MonsterAvatar {
+export function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKind): MonsterAvatar {
   const container = scene.add.container(0, 0);
   const shadow = scene.add.ellipse(0, 28, 44, 12, 0x1f2a12, 0.28);
   const graphics = scene.add.graphics();
