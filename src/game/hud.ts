@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import type { DefenseBonusKind } from './defenseBonuses';
 import { MAX_LIVES, START_LIVES } from './gameConfig';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
+import { createIcon, type IconKind } from './uiIcons';
 import { createButton } from './uiButton';
 
 export interface HudSnapshot {
@@ -48,11 +49,11 @@ const ABILITY_HEIGHT = 42;
 const ABILITY_GAP = 8;
 const ABILITY_Y = 24;
 
-const ABILITY_SLOTS: { kind: DefenseBonusKind; icon: string }[] = [
-  { kind: 'chain', icon: 'ЦР' },
-  { kind: 'engineer', icon: 'ИН' },
-  { kind: 'bombardier', icon: 'БМ' },
-  { kind: 'comboMaster', icon: 'КМ' },
+const ABILITY_SLOTS: { kind: DefenseBonusKind; icon: IconKind; color: number }[] = [
+  { kind: 'chain', icon: 'chain', color: SHAPE_COLORS.buttonBorder },
+  { kind: 'engineer', icon: 'shield', color: SHAPE_COLORS.accentAlt },
+  { kind: 'bombardier', icon: 'bomb', color: SHAPE_COLORS.trapTint },
+  { kind: 'comboMaster', icon: 'flame', color: SHAPE_COLORS.accentAlt },
 ];
 
 const BUTTON_SIZE = 48;
@@ -111,9 +112,8 @@ export class Hud {
       const background = scene.add
         .rectangle(0, 0, abilityWidth, ABILITY_HEIGHT, SHAPE_COLORS.panel, 0.82)
         .setStrokeStyle(1, SHAPE_COLORS.line);
-      const icon = scene.add
-        .text(-abilityWidth / 2 + 18, 0, slot.icon, { fontSize: '20px' })
-        .setOrigin(0.5);
+      const icon = createIcon(scene, slot.icon, 22, slot.color);
+      icon.setPosition(-abilityWidth / 2 + 21, 0);
       const levelText = scene.add
         .text(abilityWidth / 2 - 18, 0, '0/5', uiText('14px', TEXT_COLORS.muted, true))
         .setOrigin(0.5);

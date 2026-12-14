@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { SHAPE_COLORS, TEXT_COLORS, applyCanvasTheme, uiText } from './theme';
+import { createIcon, type IconKind } from './uiIcons';
 import { createButton } from './uiButton';
 
 const TITLE = 'Печатай и стреляй';
@@ -60,7 +61,7 @@ export class MenuScene extends Phaser.Scene {
       firstCardY,
       cardWidth,
       cardHeight,
-      '01',
+      'castle',
       DEFENSE_TITLE,
       DEFENSE_DESCRIPTION,
       SHAPE_COLORS.buttonBorder,
@@ -72,7 +73,7 @@ export class MenuScene extends Phaser.Scene {
       portrait ? firstCardY + cardHeight + cardGap : firstCardY,
       cardWidth,
       cardHeight,
-      '02',
+      'book',
       ALPHABET_TITLE,
       ALPHABET_DESCRIPTION,
       SHAPE_COLORS.accentAlt,
@@ -120,7 +121,7 @@ export class MenuScene extends Phaser.Scene {
     y: number,
     width: number,
     height: number,
-    icon: string,
+    icon: IconKind,
     title: string,
     description: string,
     accent: number,
@@ -141,9 +142,8 @@ export class MenuScene extends Phaser.Scene {
       .rectangle(-width / 2 + 2, 0, 4, height - 24, accent)
       .setOrigin(0, 0.5);
 
-    const iconText = this.add
-      .text(-width / 2 + 42, -8, icon, { fontSize: '42px' })
-      .setOrigin(0.5);
+    const iconContainer = createIcon(this, icon, 46, accent);
+    iconContainer.setPosition(-width / 2 + 42, -4);
 
     const titleText = this.add
       .text(-width / 2 + 78, -24, title, uiText('24px', TEXT_COLORS.bright, true))
@@ -167,7 +167,7 @@ export class MenuScene extends Phaser.Scene {
       shadow,
       background,
       accentLine,
-      iconText,
+      iconContainer,
       titleText,
       descriptionText,
       arrow,

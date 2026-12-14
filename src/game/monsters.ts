@@ -60,38 +60,147 @@ const MONSTER_APPEARANCE: Record<MonsterKind, { body: number; border: number }> 
 /** Рисует монстра из простых фигур — без эмодзи и внешних ассетов. */
 function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKind): MonsterAvatar {
   const container = scene.add.container(0, 0);
-  const body = scene.add.circle(0, 0, 22, 0x1c4d5c, 1).setStrokeStyle(2, 0x5eb8c9);
-  const earLeft = scene.add.circle(-15, -18, 6, 0x4a1b25, 1).setStrokeStyle(2, 0xc9794f);
-  const earRight = scene.add.circle(15, -18, 6, 0x4a1b25, 1).setStrokeStyle(2, 0xc9794f);
-  const eyeLeft = scene.add.circle(-7, -5, 4, 0xe6edf7, 1);
-  const eyeRight = scene.add.circle(7, -5, 4, 0xe6edf7, 1);
-  const pupilLeft = scene.add.circle(-7, -5, 2, 0x05080f, 1);
-  const pupilRight = scene.add.circle(7, -5, 2, 0x05080f, 1);
-  const mouth = scene.add.rectangle(0, 9, 10, 2, 0x05080f, 0.8);
-
-  container.add([
-    earLeft,
-    earRight,
-    body,
-    eyeLeft,
-    eyeRight,
-    pupilLeft,
-    pupilRight,
-    mouth,
-  ]);
+  const graphics = scene.add.graphics();
+  container.add(graphics);
 
   const setKind = (kind: MonsterKind): void => {
     const appearance = MONSTER_APPEARANCE[kind];
-    body.setFillStyle(appearance.body, 1);
-    body.setStrokeStyle(2, appearance.border);
-    earLeft.setFillStyle(appearance.body, 1);
-    earRight.setFillStyle(appearance.body, 1);
-    earLeft.setStrokeStyle(2, appearance.border);
-    earRight.setStrokeStyle(2, appearance.border);
-    const boss = kind === 'boss';
-    earLeft.setVisible(boss);
-    earRight.setVisible(boss);
-    container.setScale(boss ? 1.3 : 1);
+    graphics.clear();
+    graphics.fillStyle(appearance.body, 1);
+    graphics.lineStyle(2, appearance.border, 1);
+
+    switch (kind) {
+      case 'trap': {
+        graphics.beginPath();
+        graphics.moveTo(0, -24);
+        graphics.lineTo(24, 0);
+        graphics.lineTo(0, 24);
+        graphics.lineTo(-24, 0);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        break;
+      }
+      case 'composite': {
+        graphics.fillCircle(-9, 0, 16);
+        graphics.strokeCircle(-9, 0, 16);
+        graphics.fillCircle(9, 0, 16);
+        graphics.strokeCircle(9, 0, 16);
+        break;
+      }
+      case 'jumper': {
+        graphics.fillCircle(0, 2, 18);
+        graphics.strokeCircle(0, 2, 18);
+        graphics.beginPath();
+        graphics.moveTo(-16, -9);
+        graphics.lineTo(-8, -28);
+        graphics.lineTo(-2, -10);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        graphics.beginPath();
+        graphics.moveTo(16, -9);
+        graphics.lineTo(8, -28);
+        graphics.lineTo(2, -10);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        break;
+      }
+      case 'ghost': {
+        graphics.fillCircle(0, -4, 19);
+        graphics.strokeCircle(0, -4, 19);
+        graphics.fillRect(-19, 4, 38, 12);
+        graphics.lineBetween(-19, 16, -10, 8);
+        graphics.lineBetween(-10, 16, 0, 8);
+        graphics.lineBetween(0, 16, 10, 8);
+        graphics.lineBetween(10, 16, 19, 8);
+        break;
+      }
+      case 'bomb': {
+        graphics.fillCircle(0, 3, 19);
+        graphics.strokeCircle(0, 3, 19);
+        graphics.lineBetween(10, -14, 20, -27);
+        graphics.fillCircle(22, -29, 5);
+        break;
+      }
+      case 'shield': {
+        graphics.beginPath();
+        graphics.moveTo(0, -25);
+        graphics.lineTo(23, -13);
+        graphics.lineTo(19, 12);
+        graphics.lineTo(0, 26);
+        graphics.lineTo(-19, 12);
+        graphics.lineTo(-23, -13);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        break;
+      }
+      case 'healer': {
+        graphics.fillCircle(-8, -6, 12);
+        graphics.fillCircle(8, -6, 12);
+        graphics.beginPath();
+        graphics.moveTo(-19, -2);
+        graphics.lineTo(0, 22);
+        graphics.lineTo(19, -2);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        graphics.lineBetween(-8, -16, 8, -16);
+        graphics.lineBetween(0, -24, 0, -8);
+        break;
+      }
+      case 'boss': {
+        graphics.fillCircle(0, 0, 23);
+        graphics.strokeCircle(0, 0, 23);
+        graphics.beginPath();
+        graphics.moveTo(-20, -14);
+        graphics.lineTo(-27, -30);
+        graphics.lineTo(-10, -22);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        graphics.beginPath();
+        graphics.moveTo(20, -14);
+        graphics.lineTo(27, -30);
+        graphics.lineTo(10, -22);
+        graphics.closePath();
+        graphics.fillPath();
+        graphics.strokePath();
+        break;
+      }
+      case 'anagram': {
+        graphics.fillCircle(0, 0, 20);
+        graphics.strokeCircle(0, 0, 20);
+        graphics.lineBetween(-15, -12, 15, 12);
+        graphics.lineBetween(15, 12, 9, 8);
+        graphics.lineBetween(15, 12, 11, 18);
+        break;
+      }
+      default: {
+        graphics.fillCircle(0, 0, 21);
+        graphics.strokeCircle(0, 0, 21);
+        break;
+      }
+    }
+
+    graphics.fillStyle(0xf1f5f9, 1);
+    graphics.fillCircle(-7, -4, 4);
+    graphics.fillCircle(7, -4, 4);
+    graphics.fillStyle(0x05080f, 1);
+    graphics.fillCircle(-7, -4, 2);
+    graphics.fillCircle(7, -4, 2);
+    graphics.fillStyle(0x05080f, 0.75);
+    graphics.fillRect(-5, 9, 10, 2);
+
+    if (kind === 'boss') {
+      graphics.lineStyle(2, appearance.border, 1);
+      graphics.lineBetween(-12, -13, -4, -9);
+      graphics.lineBetween(12, -13, 4, -9);
+    }
+
+    container.setScale(kind === 'boss' ? 1.3 : 1);
   };
 
   setKind(initialKind);
