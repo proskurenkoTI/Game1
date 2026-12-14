@@ -386,8 +386,6 @@ export class GameScene extends Phaser.Scene {
       this.feedback.waveBanner('БОСС!');
       this.cameras.main.flash(180, 120, 30, 30);
       playTrapWarning();
-    } else if (monster.isTrap) {
-      playTrapWarning();
     } else if (monster.kind === 'shield') {
       if (!attachShield(monster, this.monsters)) {
         demoteShield(monster);

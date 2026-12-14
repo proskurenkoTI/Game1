@@ -44,161 +44,170 @@ export interface MonsterAvatar {
   setKind: (kind: MonsterKind) => void;
 }
 
-const MONSTER_APPEARANCE: Record<MonsterKind, { body: number; border: number }> = {
-  normal: { body: 0x6f9f3f, border: 0x35521e },
-  trap: { body: 0xb83b2f, border: 0x6b1f16 },
-  anagram: { body: 0x8c6bc4, border: 0x4b327a },
-  composite: { body: 0xc49a3a, border: 0x6b4f17 },
-  jumper: { body: 0x6fae3a, border: 0x35521e },
-  ghost: { body: 0xaebbd0, border: 0x5b6b80 },
-  bomb: { body: 0x3a3a3a, border: 0xc47a1e },
-  shield: { body: 0x4b8fb8, border: 0x1f4d6b },
-  healer: { body: 0xd77a9a, border: 0x7a2e4a },
-  boss: { body: 0x7a2e2a, border: 0x3d1512 },
+const MONSTER_APPEARANCE: Record<
+  MonsterKind,
+  { skin: number; skinLine: number; cloth: number }
+> = {
+  normal: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x4a3b2a },
+  trap: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x4a3b2a },
+  anagram: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x6a4c82 },
+  composite: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x7a5a2a },
+  jumper: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x4f7a2a },
+  ghost: { skin: 0xb8d9a0, skinLine: 0x5e7a5a, cloth: 0x5e7a6a },
+  bomb: { skin: 0x3a3a3a, skinLine: 0xc47a1e, cloth: 0x3a3a3a },
+  shield: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x2f5a7a },
+  healer: { skin: 0x8fbf5a, skinLine: 0x3f5a20, cloth: 0x8a4a5a },
+  boss: { skin: 0x6f9f3f, skinLine: 0x3d1512, cloth: 0x3a1f1f },
 };
 
 /** Рисует монстра из простых фигур — без эмодзи и внешних ассетов. */
 function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKind): MonsterAvatar {
   const container = scene.add.container(0, 0);
-  const shadow = scene.add.ellipse(0, 25, 42, 12, 0x1f2a12, 0.28);
+  const shadow = scene.add.ellipse(0, 28, 44, 12, 0x1f2a12, 0.28);
   const graphics = scene.add.graphics();
   container.add([shadow, graphics]);
 
   const setKind = (kind: MonsterKind): void => {
-    const appearance = MONSTER_APPEARANCE[kind];
+    const { skin, skinLine, cloth } = MONSTER_APPEARANCE[kind];
+    const pupilColor = kind === 'trap' ? 0xb83b2f : 0x1f2a12;
+
     graphics.clear();
-    graphics.fillStyle(appearance.body, 1);
-    graphics.lineStyle(2, appearance.border, 1);
+
+    const drawHead = (x: number, y: number, radius: number): void => {
+      graphics.fillStyle(skin, 1);
+      graphics.fillCircle(x, y, radius);
+      graphics.lineStyle(2, skinLine, 1);
+      graphics.strokeCircle(x, y, radius);
+      graphics.fillStyle(0xfff8dc, 1);
+      graphics.fillCircle(x - radius * 0.32, y - radius * 0.12, radius * 0.2);
+      graphics.fillCircle(x + radius * 0.32, y - radius * 0.12, radius * 0.2);
+      graphics.fillStyle(pupilColor, 1);
+      graphics.fillCircle(x - radius * 0.32, y - radius * 0.12, radius * 0.09);
+      graphics.fillCircle(x + radius * 0.32, y - radius * 0.12, radius * 0.09);
+      graphics.fillStyle(0x1f2a12, 0.7);
+      graphics.fillRect(x - radius * 0.24, y + radius * 0.36, radius * 0.48, 2);
+    };
+
+    const drawBody = (): void => {
+      graphics.fillStyle(cloth, 1);
+      graphics.fillRoundedRect(-17, 8, 34, 22, 8);
+      graphics.lineStyle(2, skinLine, 1);
+      graphics.strokeRoundedRect(-17, 8, 34, 22, 8);
+    };
 
     switch (kind) {
-      case 'trap': {
-        graphics.beginPath();
-        graphics.moveTo(0, -24);
-        graphics.lineTo(24, 0);
-        graphics.lineTo(0, 24);
-        graphics.lineTo(-24, 0);
-        graphics.closePath();
-        graphics.fillPath();
-        graphics.strokePath();
+      case 'trap':
+      case 'normal': {
+        drawBody();
+        drawHead(0, -8, 18);
+        break;
+      }
+      case 'anagram': {
+        drawBody();
+        drawHead(0, -8, 18);
+        graphics.lineStyle(3, 0x8c6bc4, 1);
+        graphics.lineBetween(-15, -21, 15, -21);
+        graphics.strokeCircle(0, 17, 6);
+        graphics.lineBetween(-2, 11, 2, 11);
+        graphics.lineBetween(2, 11, -1, 8);
         break;
       }
       case 'composite': {
-        graphics.fillCircle(-9, 0, 16);
-        graphics.strokeCircle(-9, 0, 16);
-        graphics.fillCircle(9, 0, 16);
-        graphics.strokeCircle(9, 0, 16);
+        graphics.fillStyle(cloth, 1);
+        graphics.fillRoundedRect(-22, 8, 44, 22, 8);
+        graphics.lineStyle(2, skinLine, 1);
+        graphics.strokeRoundedRect(-22, 8, 44, 22, 8);
+        drawHead(-10, -8, 15);
+        drawHead(10, -8, 15);
         break;
       }
       case 'jumper': {
-        graphics.fillCircle(0, 2, 18);
-        graphics.strokeCircle(0, 2, 18);
-        graphics.beginPath();
-        graphics.moveTo(-16, -9);
-        graphics.lineTo(-8, -28);
-        graphics.lineTo(-2, -10);
-        graphics.closePath();
-        graphics.fillPath();
-        graphics.strokePath();
-        graphics.beginPath();
-        graphics.moveTo(16, -9);
-        graphics.lineTo(8, -28);
-        graphics.lineTo(2, -10);
-        graphics.closePath();
-        graphics.fillPath();
-        graphics.strokePath();
+        drawBody();
+        drawHead(0, -8, 18);
+        graphics.lineStyle(3, 0x4b2f18, 1);
+        graphics.lineBetween(-10, 29, -4, 36);
+        graphics.lineBetween(-4, 36, -10, 42);
+        graphics.lineBetween(10, 29, 4, 36);
+        graphics.lineBetween(4, 36, 10, 42);
         break;
       }
       case 'ghost': {
-        graphics.fillCircle(0, -4, 19);
-        graphics.strokeCircle(0, -4, 19);
-        graphics.fillRect(-19, 4, 38, 12);
-        graphics.lineBetween(-19, 16, -10, 8);
-        graphics.lineBetween(-10, 16, 0, 8);
-        graphics.lineBetween(0, 16, 10, 8);
-        graphics.lineBetween(10, 16, 19, 8);
+        graphics.fillStyle(cloth, 0.7);
+        graphics.fillRoundedRect(-18, 6, 36, 24, 10);
+        graphics.lineStyle(2, skinLine, 0.8);
+        graphics.strokeRoundedRect(-18, 6, 36, 24, 10);
+        drawHead(0, -8, 18);
+        graphics.fillStyle(skin, 0.8);
+        graphics.fillRect(-18, 30, 10, 8);
+        graphics.fillRect(-4, 30, 10, 8);
+        graphics.fillRect(10, 30, 8, 8);
         break;
       }
       case 'bomb': {
-        graphics.fillCircle(0, 3, 19);
-        graphics.strokeCircle(0, 3, 19);
-        graphics.lineBetween(10, -14, 20, -27);
-        graphics.fillCircle(22, -29, 5);
+        graphics.fillStyle(0x3a3a3a, 1);
+        graphics.fillCircle(0, 3, 21);
+        graphics.lineStyle(2, 0xc47a1e, 1);
+        graphics.strokeCircle(0, 3, 21);
+        graphics.lineBetween(11, -14, 22, -30);
+        graphics.fillStyle(0xffd34d, 1);
+        graphics.fillCircle(24, -32, 5);
+        graphics.fillStyle(0xfff8dc, 1);
+        graphics.fillCircle(-7, 1, 4);
+        graphics.fillCircle(7, 1, 4);
+        graphics.fillStyle(0x1f2a12, 1);
+        graphics.fillCircle(-7, 1, 2);
+        graphics.fillCircle(7, 1, 2);
         break;
       }
       case 'shield': {
+        drawBody();
+        drawHead(0, -8, 18);
+        graphics.fillStyle(0x5ba9d6, 1);
+        graphics.lineStyle(2, 0x1f4d6b, 1);
         graphics.beginPath();
-        graphics.moveTo(0, -25);
-        graphics.lineTo(23, -13);
-        graphics.lineTo(19, 12);
-        graphics.lineTo(0, 26);
-        graphics.lineTo(-19, 12);
-        graphics.lineTo(-23, -13);
+        graphics.moveTo(0, 4);
+        graphics.lineTo(18, 12);
+        graphics.lineTo(14, 26);
+        graphics.lineTo(0, 32);
+        graphics.lineTo(-14, 26);
+        graphics.lineTo(-18, 12);
         graphics.closePath();
         graphics.fillPath();
         graphics.strokePath();
         break;
       }
       case 'healer': {
-        graphics.fillCircle(-8, -6, 12);
-        graphics.fillCircle(8, -6, 12);
-        graphics.beginPath();
-        graphics.moveTo(-19, -2);
-        graphics.lineTo(0, 22);
-        graphics.lineTo(19, -2);
-        graphics.closePath();
-        graphics.fillPath();
-        graphics.strokePath();
-        graphics.lineBetween(-8, -16, 8, -16);
-        graphics.lineBetween(0, -24, 0, -8);
+        drawBody();
+        drawHead(0, -8, 18);
+        graphics.fillStyle(0xfff8dc, 1);
+        graphics.fillRect(-3, 10, 6, 18);
+        graphics.fillRect(-9, 16, 18, 6);
         break;
       }
       case 'boss': {
-        graphics.fillCircle(0, 0, 23);
-        graphics.strokeCircle(0, 0, 23);
+        drawBody();
+        drawHead(0, -8, 20);
+        graphics.fillStyle(0xf5c542, 1);
+        graphics.lineStyle(2, 0x6b4f17, 1);
         graphics.beginPath();
-        graphics.moveTo(-20, -14);
-        graphics.lineTo(-27, -30);
-        graphics.lineTo(-10, -22);
+        graphics.moveTo(-18, -24);
+        graphics.lineTo(-10, -38);
+        graphics.lineTo(-2, -26);
+        graphics.lineTo(6, -39);
+        graphics.lineTo(14, -25);
+        graphics.lineTo(20, -36);
+        graphics.lineTo(22, -20);
         graphics.closePath();
         graphics.fillPath();
         graphics.strokePath();
-        graphics.beginPath();
-        graphics.moveTo(20, -14);
-        graphics.lineTo(27, -30);
-        graphics.lineTo(10, -22);
-        graphics.closePath();
-        graphics.fillPath();
-        graphics.strokePath();
-        break;
-      }
-      case 'anagram': {
-        graphics.fillCircle(0, 0, 20);
-        graphics.strokeCircle(0, 0, 20);
-        graphics.lineBetween(-15, -12, 15, 12);
-        graphics.lineBetween(15, 12, 9, 8);
-        graphics.lineBetween(15, 12, 11, 18);
-        break;
-      }
-      default: {
-        graphics.fillCircle(0, 0, 21);
-        graphics.strokeCircle(0, 0, 21);
         break;
       }
     }
 
-    graphics.fillStyle(0xf1f5f9, 1);
-    graphics.fillCircle(-7, -4, 4);
-    graphics.fillCircle(7, -4, 4);
-    graphics.fillStyle(0x05080f, 1);
-    graphics.fillCircle(-7, -4, 2);
-    graphics.fillCircle(7, -4, 2);
-    graphics.fillStyle(0x05080f, 0.75);
-    graphics.fillRect(-5, 9, 10, 2);
-
     if (kind === 'boss') {
-      graphics.lineStyle(2, appearance.border, 1);
-      graphics.lineBetween(-12, -13, -4, -9);
-      graphics.lineBetween(12, -13, 4, -9);
+      graphics.lineStyle(2, 0x6b1f16, 1);
+      graphics.lineBetween(-13, -15, -4, -10);
+      graphics.lineBetween(13, -15, 4, -10);
     }
 
     container.setScale(kind === 'boss' ? 1.3 : 1);
@@ -397,18 +406,6 @@ export function createMonster(
     container.add([barBack, bossHpBar, bossTitle]);
   }
 
-  if (kind === 'trap') {
-    wordText.setFontStyle('bold italic');
-    wordText.setColor(TEXT_COLORS.trap);
-    scene.tweens.add({
-      targets: wordText,
-      alpha: 0.3,
-      duration: 300,
-      yoyo: true,
-      repeat: -1,
-    });
-  }
-
   if (kind === 'anagram') {
     wordText.setColor(TEXT_COLORS.accent);
   }
@@ -569,7 +566,7 @@ export function findByPrefix(
  */
 export function refreshWord(monster: Monster, typed: string): void {
   const active = matchesTyped(monster, typed);
-  const idleColor = monster.isTrap ? TEXT_COLORS.trap : TEXT_COLORS.onField;
+  const idleColor = TEXT_COLORS.onField;
 
   if (monster.kind === 'anagram') {
     const rest = active ? monster.label.slice(0, monster.label.length - typed.length) : monster.label;
@@ -580,8 +577,7 @@ export function refreshWord(monster: Monster, typed: string): void {
 
   if (active) {
     monster.wordText.setText(monster.word.slice(typed.length));
-    // Обманку не перекрашиваем в «обычную» цель даже при частичном наборе.
-    monster.wordText.setColor(monster.isTrap ? TEXT_COLORS.trap : TEXT_COLORS.accent);
+    monster.wordText.setColor(TEXT_COLORS.accent);
   } else {
     monster.wordText.setText(monster.label);
     monster.wordText.setColor(idleColor);
