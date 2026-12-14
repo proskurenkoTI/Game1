@@ -222,16 +222,19 @@ export class MenuScene extends Phaser.Scene {
       .setStrokeStyle(2, 0x3f2814);
     const knob = this.add.circle(-43, 56, 3, 0xf5c542);
 
+    const windowY = 34;
+    const windowAX = 28;
+    const windowBX = 90;
     const windowA = this.add
-      .rectangle(30, 34, 38, 36, 0x9adcf2)
+      .rectangle(windowAX, windowY, 38, 36, 0x9adcf2)
       .setStrokeStyle(2, 0x6d4b2a);
     const windowB = this.add
-      .rectangle(92, 34, 38, 36, 0x9adcf2)
+      .rectangle(windowBX, windowY, 38, 36, 0x9adcf2)
       .setStrokeStyle(2, 0x6d4b2a);
-    const windowBarA1 = this.add.rectangle(30, 34, 38, 3, 0x6d4b2a);
-    const windowBarA2 = this.add.rectangle(30, 34, 3, 36, 0x6d4b2a);
-    const windowBarB1 = this.add.rectangle(92, 34, 38, 3, 0x6d4b2a);
-    const windowBarB2 = this.add.rectangle(92, 34, 3, 36, 0x6d4b2a);
+    const windowBarA1 = this.add.rectangle(windowAX, windowY, 38, 3, 0x6d4b2a);
+    const windowBarA2 = this.add.rectangle(windowAX, windowY, 3, 36, 0x6d4b2a);
+    const windowBarB1 = this.add.rectangle(windowBX, windowY, 38, 3, 0x6d4b2a);
+    const windowBarB2 = this.add.rectangle(windowBX, windowY, 3, 36, 0x6d4b2a);
 
     const step = this.add
       .rectangle(-58, 96, 70, 12, 0x8a8a8a)
