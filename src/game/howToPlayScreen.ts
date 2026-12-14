@@ -23,16 +23,16 @@ interface MonsterCard {
 }
 
 const MONSTERS: MonsterCard[] = [
-  { kind: 'normal', title: 'Обычный', action: 'СЛОВО', printable: true },
+  { kind: 'normal', title: 'Обычный', action: 'НАБЕРИ СЛОВО', printable: true },
   { kind: 'trap', title: 'Обманка', action: 'НЕ ПЕЧАТАЙ', printable: false },
-  { kind: 'anagram', title: 'Анаграмма', action: 'ЗАДОМ', printable: true },
-  { kind: 'composite', title: 'Два слова', action: '2 СЛОВА', printable: true },
-  { kind: 'jumper', title: 'Прыгун', action: 'СМЕЩАЕТСЯ', printable: true },
-  { kind: 'ghost', title: 'Призрак', action: 'ИСЧЕЗАЕТ', printable: true },
-  { kind: 'bomb', title: 'Бомба', action: 'ВЗРЫВ', printable: true },
-  { kind: 'shield', title: 'Щит', action: 'ЗАЩИТА', printable: true },
+  { kind: 'anagram', title: 'Анаграмма', action: 'ЗАДОМ НАПЕРЁД', printable: true },
+  { kind: 'composite', title: 'Два слова', action: 'ДВА СЛОВА', printable: true },
+  { kind: 'jumper', title: 'Прыгун', action: 'ПРЫГАЕТ ПО ПОЛЮ', printable: true },
+  { kind: 'ghost', title: 'Призрак', action: 'ПОЧТИ ИСЧЕЗАЕТ', printable: true },
+  { kind: 'bomb', title: 'Бомба', action: 'ВЗРЫВАЕТ СОСЕДЕЙ', printable: true },
+  { kind: 'shield', title: 'Щит', action: 'ЗАЩИЩАЕТ СОСЕДА', printable: true },
   { kind: 'healer', title: 'Лекарь', action: '+1 ЖИЗНЬ', printable: true },
-  { kind: 'boss', title: 'Босс', action: '3 ФАЗЫ', printable: true },
+  { kind: 'boss', title: 'Босс', action: '3 ФАЗЫ СЛОВ', printable: true },
 ];
 
 export class HowToPlayScreen {
