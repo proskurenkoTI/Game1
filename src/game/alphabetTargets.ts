@@ -61,7 +61,7 @@ export function createTarget(
 
   const container = scene.add.container(x, TARGET_SPAWN_Y);
   const label = scene.add
-    .text(0, 0, text, uiText(FONT_SIZE, TEXT_COLORS.onField, true))
+    .text(0, 0, text, uiText(FONT_SIZE, TEXT_COLORS.primary, true))
     .setOrigin(0.5);
   const plate = scene.add
     .rectangle(0, 0, label.width + TILE_PADDING_X * 2, TILE_HEIGHT, SHAPE_COLORS.panel)
@@ -106,7 +106,7 @@ export function refreshLabel(target: AlphabetTarget, typed: string): void {
     target.label.setColor(TEXT_COLORS.accent);
   } else {
     target.label.setText(target.text);
-    target.label.setColor(TEXT_COLORS.onField);
+    target.label.setColor(TEXT_COLORS.primary);
   }
 }
 

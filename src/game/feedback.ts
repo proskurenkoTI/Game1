@@ -59,6 +59,7 @@ export class Feedback {
     const label = this.scene.add
       .text(x, y, text, uiText('20px', color, true))
       .setOrigin(0.5)
+      .setStroke('#1f2a12', 3)
       .setDepth(FLOATING_DEPTH);
 
     this.scene.tweens.add({
@@ -74,8 +75,9 @@ export class Feedback {
   waveBanner(text: string): void {
     const { width, height } = this.scene.scale;
     const banner = this.scene.add
-      .text(width / 2, height / 2 - 60, text, uiText('40px', TEXT_COLORS.accent, true))
+      .text(width / 2, height / 2 - 60, text, uiText('40px', TEXT_COLORS.onField, true))
       .setOrigin(0.5)
+      .setStroke('#2b3a1a', 5)
       .setDepth(BANNER_DEPTH);
 
     this.scene.tweens.add({
@@ -95,14 +97,16 @@ export class Feedback {
     const container = this.scene.add.container(width / 2, centerY).setDepth(35);
 
     const titleText = this.scene.add
-      .text(0, -18, title.toUpperCase(), uiText('58px', TEXT_COLORS.accent, true))
+      .text(0, -18, title.toUpperCase(), uiText('58px', TEXT_COLORS.onField, true))
       .setOrigin(0.5)
+      .setStroke('#2b3a1a', 7)
       .setScale(0.72)
       .setAlpha(0);
 
     const descriptionText = this.scene.add
-      .text(0, 44, description, uiText('20px', TEXT_COLORS.subtitle))
+      .text(0, 44, description, uiText('20px', TEXT_COLORS.onField))
       .setOrigin(0.5)
+      .setStroke('#2b3a1a', 5)
       .setScale(0.9)
       .setAlpha(0);
 

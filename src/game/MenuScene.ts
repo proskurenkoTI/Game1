@@ -32,11 +32,23 @@ export class MenuScene extends Phaser.Scene {
     const portrait = height > width;
 
     const titleY = portrait ? 154 : 92;
-    const taglineY = titleY + 44;
+    const taglineY = titleY + 42;
     const hintY = titleY + 78;
 
+    const signWidth = portrait ? Math.min(width - 64, 480) : 620;
     this.add
-      .text(centerX, titleY, TITLE, uiText('50px', TEXT_COLORS.accent, true))
+      .rectangle(
+        centerX,
+        titleY + 25,
+        signWidth,
+        150,
+        SHAPE_COLORS.panel,
+        0.96,
+      )
+      .setStrokeStyle(4, SHAPE_COLORS.buttonBorder);
+
+    this.add
+      .text(centerX, titleY, TITLE, uiText('50px', TEXT_COLORS.primary, true))
       .setOrigin(0.5);
 
     this.add
@@ -110,10 +122,11 @@ export class MenuScene extends Phaser.Scene {
         centerX,
         height - 24,
         'v1.0 · TYPING ARCADE',
-        uiText('12px', TEXT_COLORS.hint),
+        uiText('12px', TEXT_COLORS.onField),
       )
       .setOrigin(0.5)
-      .setAlpha(0.65);
+      .setStroke('#1f2a12', 3)
+      .setAlpha(0.8);
   }
 
   private createModeCard(
@@ -146,7 +159,7 @@ export class MenuScene extends Phaser.Scene {
     iconContainer.setPosition(-width / 2 + 42, -4);
 
     const titleText = this.add
-      .text(-width / 2 + 78, -24, title, uiText('24px', TEXT_COLORS.bright, true))
+      .text(-width / 2 + 78, -24, title, uiText('24px', TEXT_COLORS.primary, true))
       .setOrigin(0, 0.5);
 
     const descriptionText = this.add

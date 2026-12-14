@@ -37,6 +37,8 @@ export type TextKey =
 /** Цвета заливошек (для rectangle) и тонировки обманки. */
 export type ShapeKey =
   | 'canvas'
+  | 'lawnLight'
+  | 'lawnDark'
   | 'line'
   | 'panel'
   | 'panelAlt'
@@ -48,6 +50,7 @@ export type ShapeKey =
   | 'grid'
   | 'glow'
   | 'accentAlt'
+  | 'sun'
   | 'trapTint';
 
 interface Palette {
@@ -64,69 +67,75 @@ interface Palette {
 const PALETTES: Record<ThemeName, Palette> = {
   dark: {
     text: {
-      primary: '#d7e2f0',
-      muted: '#8192aa',
-      hint: '#5b6b80',
-      trap: '#e58a93',
-      danger: '#e58a93',
-      accent: '#7cc7df',
-      success: '#93c47d',
-      onField: '#d7e2f0',
-      onButton: '#e6f7fb',
-      subtitle: '#aebbd0',
-      bright: '#f1f5f9',
+      primary: '#f4ead0',
+      muted: '#c9b98e',
+      hint: '#a39066',
+      trap: '#ef8b80',
+      danger: '#e05a4e',
+      accent: '#f5c542',
+      success: '#a6d96a',
+      onField: '#fff6d8',
+      onButton: '#1a2411',
+      subtitle: '#dbcba4',
+      bright: '#fffdf2',
     },
     shape: {
-      canvas: 0x080d16,
-      line: 0x22344a,
-      panel: 0x0e1928,
-      panelAlt: 0x132235,
-      overlay: 0x05080f,
-      button: 0x155e75,
-      buttonHover: 0x1e7490,
-      buttonBorder: 0x4f9fb3,
-      shadow: 0x01040a,
-      grid: 0x102033,
-      glow: 0x0b2a3a,
-      accentAlt: 0x8fbc6a,
-      trapTint: 0xe58a93,
+      canvas: 0x244a2a,
+      lawnLight: 0x2c5630,
+      lawnDark: 0x244a2a,
+      line: 0x132b16,
+      panel: 0x3b2c1c,
+      panelAlt: 0x4a3824,
+      overlay: 0x0f1f13,
+      button: 0x5e8f3b,
+      buttonHover: 0x74a94a,
+      buttonBorder: 0x1a1209,
+      shadow: 0x061008,
+      grid: 0x244a2a,
+      glow: 0x4d7a3a,
+      accentAlt: 0x4b8fb8,
+      sun: 0xd9b84a,
+      trapTint: 0xc94f45,
     },
-    canvas: '#080d16',
-    page: '#05080f',
-    pageGlow: 'rgba(124, 199, 223, 0.09)',
+    canvas: '#244a2a',
+    page: '#1a351f',
+    pageGlow: 'rgba(245, 197, 66, 0.10)',
   },
   light: {
     text: {
-      primary: '#152238',
-      muted: '#52657e',
-      hint: '#64748b',
-      trap: '#b8324c',
-      danger: '#c53030',
-      accent: '#21738a',
-      success: '#557a32',
-      onField: '#152238',
-      onButton: '#ffffff',
-      subtitle: '#334155',
-      bright: '#020617',
+      primary: '#2b3a1a',
+      muted: '#5c6e3c',
+      hint: '#6b7a45',
+      trap: '#b3261e',
+      danger: '#c0392b',
+      accent: '#a96c00',
+      success: '#3f7d20',
+      onField: '#fff8dc',
+      onButton: '#2b3a1a',
+      subtitle: '#42562a',
+      bright: '#2b3a1a',
     },
     shape: {
-      canvas: 0xeef4fb,
-      line: 0xb6c6d9,
-      panel: 0xffffff,
-      panelAlt: 0xf4f8fd,
-      overlay: 0xf8fafc,
-      button: 0x207083,
-      buttonHover: 0x2a8298,
-      buttonBorder: 0x6faebe,
-      shadow: 0x94a3b8,
-      grid: 0xd8e4f2,
-      glow: 0xcfeff7,
-      accentAlt: 0x668a43,
-      trapTint: 0xd96a78,
+      canvas: 0x6dbb43,
+      lawnLight: 0x76c44a,
+      lawnDark: 0x67b23e,
+      line: 0x3e6b25,
+      panel: 0xf7e8bf,
+      panelAlt: 0xfff4d8,
+      overlay: 0xf7e8bf,
+      button: 0x8fc843,
+      buttonHover: 0xaad95a,
+      buttonBorder: 0x4b2f18,
+      shadow: 0x2a3b1b,
+      grid: 0x67b23e,
+      glow: 0xa7d963,
+      accentAlt: 0x5ba9d6,
+      sun: 0xffd34d,
+      trapTint: 0xc0392b,
     },
-    canvas: '#eef4fb',
-    page: '#dbe7f5',
-    pageGlow: 'rgba(33, 115, 138, 0.08)',
+    canvas: '#6dbb43',
+    page: '#4f8f32',
+    pageGlow: 'rgba(255, 211, 77, 0.18)',
   },
 };
 
@@ -138,14 +147,14 @@ export const SHAPE_COLORS: Record<ShapeKey, number> = { ...PALETTES.dark.shape }
 
 const PAGE_BG_VARIABLE = '--page-bg';
 const PAGE_GLOW_VARIABLE = '--page-glow';
-const THEME_KEY = 'settings.theme';
+const THEME_KEY = 'settings.theme.v2';
 
 function readTheme(): ThemeName {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   try {
-    return window.localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+    return window.localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
@@ -184,24 +193,35 @@ function drawBackdrop(scene: Phaser.Scene): void {
     .rectangle(width / 2, height / 2, width, height, SHAPE_COLORS.canvas)
     .setDepth(-100);
 
-  scene.add
-    .circle(width / 2, height * 0.08, Math.max(width * 0.65, 360), SHAPE_COLORS.glow, 0.16)
-    .setDepth(-99);
-  scene.add
-    .circle(width / 2, height * 0.96, width * 0.55, SHAPE_COLORS.glow, 0.08)
-    .setDepth(-99);
+  // Газон: широкие чередующиеся полосы, как на лужайке.
+  const stripes = 8;
+  const stripeHeight = height / stripes;
+  for (let i = 0; i < stripes; i += 1) {
+    scene.add
+      .rectangle(
+        width / 2,
+        i * stripeHeight + stripeHeight / 2,
+        width,
+        stripeHeight,
+        i % 2 === 0 ? SHAPE_COLORS.lawnLight : SHAPE_COLORS.lawnDark,
+        0.55,
+      )
+      .setDepth(-99);
+  }
 
-  const step = width < height ? 44 : 64;
-  for (let x = 0; x <= width; x += step) {
-    scene.add
-      .rectangle(x, height / 2, 1, height, SHAPE_COLORS.grid, 0.12)
-      .setDepth(-98);
-  }
-  for (let y = 0; y <= height; y += step) {
-    scene.add
-      .rectangle(width / 2, y, width, 1, SHAPE_COLORS.grid, 0.08)
-      .setDepth(-98);
-  }
+  // Солнце в углу и мягкий ореол.
+  const sunX = width * 0.86;
+  const sunY = height * 0.1;
+  const sunRadius = Math.min(width, height) * 0.075;
+  scene.add
+    .circle(sunX, sunY, sunRadius * 1.8, SHAPE_COLORS.sun, 0.08)
+    .setDepth(-98);
+  scene.add
+    .circle(sunX, sunY, sunRadius, SHAPE_COLORS.sun, 0.65)
+    .setDepth(-98);
+  scene.add
+    .circle(sunX - sunRadius * 0.25, sunY - sunRadius * 0.25, sunRadius * 0.35, 0xfff4c2, 0.5)
+    .setDepth(-97);
 }
 
 export function setTheme(theme: ThemeName): void {

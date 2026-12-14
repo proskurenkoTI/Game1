@@ -146,7 +146,7 @@ export class Hud {
         rightX,
         RIGHT_TEXT_Y[2],
         HEART_FULL.repeat(START_LIVES) + HEART_LOST.repeat(MAX_LIVES - START_LIVES),
-        uiText('24px', TEXT_COLORS.onField),
+        uiText('24px', TEXT_COLORS.danger),
       )
       .setOrigin(1, 0)
       .setDepth(HUD_DEPTH);
@@ -181,8 +181,9 @@ export class Hud {
     // верхняя часть поля остаётся свободной.
 
     scene.add
-      .text(rightX, height - 50, PAUSE_HINT, uiText('14px', TEXT_COLORS.hint))
-      .setOrigin(1, 0.5);
+      .text(rightX, height - 50, PAUSE_HINT, uiText('14px', TEXT_COLORS.onField))
+      .setOrigin(1, 0.5)
+      .setStroke('#1f2a12', 3);
   }
 
   update(snapshot: HudSnapshot): void {

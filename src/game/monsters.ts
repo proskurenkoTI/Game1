@@ -45,23 +45,24 @@ export interface MonsterAvatar {
 }
 
 const MONSTER_APPEARANCE: Record<MonsterKind, { body: number; border: number }> = {
-  normal: { body: 0x1c4d5c, border: 0x5eb8c9 },
-  trap: { body: 0x6b2430, border: 0xe58a93 },
-  anagram: { body: 0x3e3266, border: 0x9b8be0 },
-  composite: { body: 0x5a441c, border: 0xd6b25e },
-  jumper: { body: 0x2e4a2b, border: 0x8fbc6a },
-  ghost: { body: 0x3a4658, border: 0xaebbd0 },
-  bomb: { body: 0x31343b, border: 0xd49a3a },
-  shield: { body: 0x1c3552, border: 0x7cc7df },
-  healer: { body: 0x52253a, border: 0xd98aa8 },
-  boss: { body: 0x4a1b25, border: 0xc9794f },
+  normal: { body: 0x6f9f3f, border: 0x35521e },
+  trap: { body: 0xb83b2f, border: 0x6b1f16 },
+  anagram: { body: 0x8c6bc4, border: 0x4b327a },
+  composite: { body: 0xc49a3a, border: 0x6b4f17 },
+  jumper: { body: 0x6fae3a, border: 0x35521e },
+  ghost: { body: 0xaebbd0, border: 0x5b6b80 },
+  bomb: { body: 0x3a3a3a, border: 0xc47a1e },
+  shield: { body: 0x4b8fb8, border: 0x1f4d6b },
+  healer: { body: 0xd77a9a, border: 0x7a2e4a },
+  boss: { body: 0x7a2e2a, border: 0x3d1512 },
 };
 
 /** Рисует монстра из простых фигур — без эмодзи и внешних ассетов. */
 function createMonsterAvatar(scene: Phaser.Scene, initialKind: MonsterKind): MonsterAvatar {
   const container = scene.add.container(0, 0);
+  const shadow = scene.add.ellipse(0, 25, 42, 12, 0x1f2a12, 0.28);
   const graphics = scene.add.graphics();
-  container.add(graphics);
+  container.add([shadow, graphics]);
 
   const setKind = (kind: MonsterKind): void => {
     const appearance = MONSTER_APPEARANCE[kind];
@@ -370,7 +371,8 @@ export function createMonster(
   const avatar = createMonsterAvatar(scene, kind);
   const wordText = scene.add
     .text(0, -44, label, uiText('20px', TEXT_COLORS.onField, true))
-    .setOrigin(0.5);
+    .setOrigin(0.5)
+    .setStroke('#1f2a12', 4);
   // Значок «меня прикрывает щит», скрыт, пока щит жив.
   const shieldBadge = scene.add
     .text(0, 30, 'S', uiText('12px', TEXT_COLORS.accent, true))

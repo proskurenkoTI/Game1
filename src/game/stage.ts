@@ -18,7 +18,8 @@ export function createBase(scene: Phaser.Scene, baseY: number): BaseStage {
     .setDepth(-1);
   const label = scene.add
     .text(width / 2, baseY + 25, 'БАЗА', uiText('26px', TEXT_COLORS.onField))
-    .setOrigin(0.5);
+    .setOrigin(0.5)
+    .setStroke('#1f2a12', 4);
 
   return { line, label };
 }

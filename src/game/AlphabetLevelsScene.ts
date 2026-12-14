@@ -89,13 +89,15 @@ export class AlphabetLevelsScene extends Phaser.Scene {
         width / 2,
         TITLE_Y,
         `${TITLE} · ${currentLayout.toUpperCase()}`,
-        uiText('44px', TEXT_COLORS.accent, true),
+        uiText('44px', TEXT_COLORS.onField, true),
       )
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setStroke('#1f2a12', 5);
 
     this.add
-      .text(width / 2, SUBTITLE_Y, this.subtitle(), uiText('18px', TEXT_COLORS.subtitle))
-      .setOrigin(0.5);
+      .text(width / 2, SUBTITLE_Y, this.subtitle(), uiText('18px', TEXT_COLORS.onField))
+      .setOrigin(0.5)
+      .setStroke('#1f2a12', 4);
 
     this.drawGrid();
   }

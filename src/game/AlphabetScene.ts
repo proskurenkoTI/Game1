@@ -141,9 +141,10 @@ export class AlphabetScene extends Phaser.Scene {
         width / 2,
         TITLE_Y,
         `Уровень ${config.id} · ${config.title} · ${this.layout.toUpperCase()}`,
-        uiText('26px', TEXT_COLORS.accent, true),
+        uiText('26px', TEXT_COLORS.onField, true),
       )
       .setOrigin(0.5, 0)
+      .setStroke('#1f2a12', 4)
       .setDepth(HUD_DEPTH);
 
     this.add
@@ -151,9 +152,10 @@ export class AlphabetScene extends Phaser.Scene {
         width / 2,
         HINT_Y,
         `Печатай падающую цель целиком · Esc — вернуться к уровням · переключи клавиатуру на ${this.layout.toUpperCase()}`,
-        uiText('14px', TEXT_COLORS.hint),
+        uiText('14px', TEXT_COLORS.onField),
       )
       .setOrigin(0.5, 0)
+      .setStroke('#1f2a12', 3)
       .setDepth(HUD_DEPTH);
 
     this.progressText = this.add
