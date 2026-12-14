@@ -223,8 +223,8 @@ export class MenuScene extends Phaser.Scene {
     const knob = this.add.circle(-43, 56, 3, 0xf5c542);
 
     const windowY = 34;
-    const windowAX = 28;
-    const windowBX = 90;
+    const windowAX = 20;
+    const windowBX = 82;
     const windowA = this.add
       .rectangle(windowAX, windowY, 38, 36, 0x9adcf2)
       .setStrokeStyle(2, 0x6d4b2a);
