@@ -1,133 +1,319 @@
 /**
- * Стартовый экран инструкции «Обороны базы»:
- * карточки с нарисованными монстрами и короткими тезисами.
+ * Пошаговое обучение «Обороны базы».
+ * Вместо статичной таблицы монстров игрок проходит четыре шага:
+ * цель и жизни, тренировка набора, обманки, события и способности.
  */
 import Phaser from 'phaser';
-import { createMonsterAvatar, type MonsterKind } from './monsters';
+import { createMonsterAvatar } from './monsters';
 import { SHAPE_COLORS, TEXT_COLORS, uiText } from './theme';
 import { createButton } from './uiButton';
 
 const DEPTH = 45;
-const OVERLAY_ALPHA = 0.88;
-const TITLE = 'Кого печатать';
-const SUBTITLE =
-  'Печатай слово над монстром.\nЗелёная рамка — печатай. Красная — не печатай.';
-const BUTTON_LABEL = '▶ В бой';
-const BUTTON_WIDTH = 240;
-const BUTTON_HEIGHT = 56;
-
-interface MonsterCard {
-  kind: MonsterKind;
-  title: string;
-  action: string;
-  printable: boolean;
-}
-
-const MONSTERS: MonsterCard[] = [
-  { kind: 'normal', title: 'Обычный', action: 'НАБЕРИ СЛОВО', printable: true },
-  { kind: 'trap', title: 'Обманка', action: 'НЕ ПЕЧАТАЙ', printable: false },
-  { kind: 'anagram', title: 'Анаграмма', action: 'ЗАДОМ НАПЕРЁД', printable: true },
-  { kind: 'composite', title: 'Два слова', action: 'ДВА СЛОВА', printable: true },
-  { kind: 'jumper', title: 'Прыгун', action: 'ПРЫГАЕТ ПО ПОЛЮ', printable: true },
-  { kind: 'ghost', title: 'Призрак', action: 'ПОЧТИ ИСЧЕЗАЕТ', printable: true },
-  { kind: 'bomb', title: 'Бомба', action: 'ВЗРЫВАЕТ СОСЕДЕЙ', printable: true },
-  { kind: 'shield', title: 'Щит', action: 'ЗАЩИЩАЕТ СОСЕДА', printable: true },
-  { kind: 'healer', title: 'Лекарь', action: '+1 ЖИЗНЬ', printable: true },
-  { kind: 'boss', title: 'Босс', action: '3 ФАЗЫ СЛОВ', printable: true },
-];
+const OVERLAY_ALPHA = 0.92;
+const STEPS = 4;
+const DRILL_WORD = 'кот';
+const BUTTON_WIDTH = 180;
+const BUTTON_HEIGHT = 50;
+const BUTTON_GAP = 20;
 
 export class HowToPlayScreen {
+  private scene: Phaser.Scene;
+  private onPlay: () => void;
   private container: Phaser.GameObjects.Container;
+  private step = 0;
+  private typed = '';
+  private drillDone = false;
+  private drillError = false;
+  private finished = false;
+  private keyHandler: ((event: KeyboardEvent) => void) | null = null;
 
   constructor(scene: Phaser.Scene, onPlay: () => void) {
-    const { width, height } = scene.scale;
-    const portrait = height > width;
-    const centerX = width / 2;
-
+    this.scene = scene;
+    this.onPlay = onPlay;
     this.container = scene.add.container(0, 0).setDepth(DEPTH);
 
-    const overlay = scene.add
-      .rectangle(centerX, height / 2, width, height, SHAPE_COLORS.overlay, OVERLAY_ALPHA)
-      .setInteractive();
+    this.keyHandler = (event: KeyboardEvent) => this.onKey(event);
+    scene.input.keyboard?.on('keydown', this.keyHandler);
 
-    const titleY = portrait ? 58 : 34;
-    const subtitleY = titleY + 38;
-    const columns = portrait ? 2 : 5;
-    const cardWidth = portrait ? Math.min(236, (width - 64) / 2) : 164;
-    const cardHeight = portrait ? 116 : 164;
-    const gapX = portrait ? 14 : 12;
-    const gapY = portrait ? 10 : 12;
-    const rows = Math.ceil(MONSTERS.length / columns);
-    const gridWidth = columns * cardWidth + (columns - 1) * gapX;
-    const gridHeight = rows * cardHeight + (rows - 1) * gapY;
-    const gridLeft = centerX - gridWidth / 2;
-    const gridTop = portrait ? 146 : 116;
-
-    const titleText = scene.add
-      .text(centerX, titleY, TITLE, uiText('40px', TEXT_COLORS.primary, true))
-      .setOrigin(0.5);
-
-    const subtitleText = scene.add
-      .text(centerX, subtitleY, SUBTITLE, uiText(portrait ? '14px' : '17px', TEXT_COLORS.subtitle))
-      .setOrigin(0.5)
-      .setAlign('center');
-
-    const cards: Phaser.GameObjects.GameObject[] = [];
-    MONSTERS.forEach((monster, index) => {
-      const col = index % columns;
-      const row = Math.floor(index / columns);
-      const x = gridLeft + cardWidth / 2 + col * (cardWidth + gapX);
-      const y = gridTop + cardHeight / 2 + row * (cardHeight + gapY);
-      const border = monster.printable ? SHAPE_COLORS.button : SHAPE_COLORS.trapTint;
-
-      const card = scene.add.container(x, y);
-      const shadow = scene.add
-        .rectangle(0, 5, cardWidth, cardHeight, SHAPE_COLORS.shadow, 0.38)
-        .setOrigin(0.5);
-      const background = scene.add
-        .rectangle(0, 0, cardWidth, cardHeight, SHAPE_COLORS.panelAlt, 0.98)
-        .setStrokeStyle(3, border);
-
-      const avatar = createMonsterAvatar(scene, monster.kind);
-      avatar.container.setPosition(0, portrait ? -28 : -42);
-      avatar.container.setScale(portrait ? 0.62 : 0.85);
-
-      const nameText = scene.add
-        .text(
-          0,
-          portrait ? 8 : 18,
-          monster.title,
-          uiText(portrait ? '14px' : '16px', monster.printable ? TEXT_COLORS.primary : TEXT_COLORS.danger, true),
-        )
-        .setOrigin(0.5);
-
-      const actionText = scene.add
-        .text(
-          0,
-          portrait ? 32 : 46,
-          monster.action,
-          uiText(portrait ? '10px' : '12px', monster.printable ? TEXT_COLORS.success : TEXT_COLORS.danger, true),
-        )
-        .setOrigin(0.5);
-
-      card.add([shadow, background, avatar.container, nameText, actionText]);
-      cards.push(card);
-    });
-
-    const buttonY = portrait ? height - 66 : gridTop + gridHeight + 54;
-
-    const button = createButton(scene, centerX, buttonY, {
-      label: BUTTON_LABEL,
-      width: BUTTON_WIDTH,
-      height: BUTTON_HEIGHT,
-      onPress: onPlay,
-    });
-
-    // Порядок важен: overlay первым, кнопка последней — иначе клик не дойдёт.
-    this.container.add([overlay, titleText, subtitleText, ...cards, button]);
+    this.render();
   }
 
   destroy(): void {
+    if (this.keyHandler) {
+      this.scene.input.keyboard?.off('keydown', this.keyHandler);
+      this.keyHandler = null;
+    }
     this.container.destroy();
+  }
+
+  private finish(): void {
+    if (this.finished) return;
+    this.finished = true;
+    this.onPlay();
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    if (this.step !== 1 || this.drillDone || this.finished) return;
+
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      this.typed = this.typed.slice(0, -1);
+      this.render();
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    if (/^[a-z]$/.test(key)) {
+      this.drillError = true;
+      this.render();
+      return;
+    }
+    if (!/^[а-яё]$/.test(key)) return;
+
+    event.preventDefault();
+    const next = this.typed + key;
+    if (!DRILL_WORD.startsWith(next)) {
+      this.typed = '';
+      this.drillError = true;
+      this.render();
+      return;
+    }
+
+    this.typed = next;
+    this.drillError = false;
+    if (this.typed === DRILL_WORD) {
+      this.drillDone = true;
+    }
+    this.render();
+  }
+
+  private render(): void {
+    const { width, height } = this.scene.scale;
+    const centerX = width / 2;
+    const portrait = height > width;
+
+    this.container.removeAll(true);
+
+    const overlay = this.scene.add
+      .rectangle(centerX, height / 2, width, height, SHAPE_COLORS.overlay, OVERLAY_ALPHA)
+      .setInteractive();
+    this.container.add(overlay);
+
+    const header = this.scene.add
+      .text(centerX, portrait ? 54 : 38, 'Обучение', uiText(portrait ? '30px' : '36px', TEXT_COLORS.accent, true))
+      .setOrigin(0.5);
+    const progress = this.scene.add
+      .text(width - 28, portrait ? 48 : 34, `${this.step + 1} / ${STEPS}`, uiText('16px', TEXT_COLORS.muted, true))
+      .setOrigin(1, 0.5);
+    const skip = this.scene.add
+      .text(width - 28, portrait ? 76 : 60, 'Пропустить →', uiText('15px', TEXT_COLORS.hint, true))
+      .setOrigin(1, 0.5)
+      .setInteractive({ useHandCursor: true });
+    skip.on('pointerdown', () => this.finish());
+    this.container.add([header, progress, skip]);
+
+    if (this.step === 0) this.renderGoal(centerX, portrait);
+    if (this.step === 1) this.renderTypingDrill(centerX, portrait);
+    if (this.step === 2) this.renderTrap(centerX, portrait);
+    if (this.step === 3) this.renderAbilities(centerX, portrait);
+
+    this.renderFooter(centerX, width, height, portrait);
+  }
+
+  private renderGoal(centerX: number, portrait: boolean): void {
+    const body = this.scene.add
+      .text(
+        centerX,
+        portrait ? 150 : 120,
+        'Монстры падают к базе.\nПечатай слово над монстром — он погибнет.',
+        uiText(portrait ? '18px' : '21px', TEXT_COLORS.primary),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center')
+      .setWordWrapWidth(portrait ? 440 : 680);
+
+    const lives = this.scene.add
+      .text(centerX, portrait ? 300 : 250, '♥ ♥ ♥', uiText('54px', TEXT_COLORS.danger, true))
+      .setOrigin(0.5);
+
+    const livesHint = this.scene.add
+      .text(
+        centerX,
+        portrait ? 360 : 310,
+        'У базы 3 жизни. Монстр, дошедший до базы,\nотнимает одну жизнь.',
+        uiText(portrait ? '17px' : '19px', TEXT_COLORS.subtitle),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center');
+
+    this.container.add([body, lives, livesHint]);
+  }
+
+  private renderTypingDrill(centerX: number, portrait: boolean): void {
+    const title = this.scene.add
+      .text(centerX, portrait ? 120 : 100, 'Попробуй напечатать', uiText(portrait ? '24px' : '28px', TEXT_COLORS.primary, true))
+      .setOrigin(0.5);
+
+    const avatar = createMonsterAvatar(this.scene, 'normal').container;
+    avatar.setPosition(centerX, portrait ? 300 : 260);
+    avatar.setScale(portrait ? 1.5 : 1.7);
+
+    const word = this.scene.add
+      .text(centerX, portrait ? 200 : 160, DRILL_WORD.toUpperCase(), uiText('34px', TEXT_COLORS.primary, true))
+      .setOrigin(0.5);
+
+    const inputY = portrait ? 460 : 390;
+    const box = this.scene.add
+      .rectangle(centerX, inputY, portrait ? 360 : 420, 54, SHAPE_COLORS.panelAlt, 1)
+      .setStrokeStyle(3, this.drillDone ? SHAPE_COLORS.button : SHAPE_COLORS.line);
+    const typedText = this.scene.add
+      .text(centerX, inputY, this.typed ? `> ${this.typed}` : '> ', uiText('26px', TEXT_COLORS.primary, true))
+      .setOrigin(0.5);
+    const message = this.drillDone
+      ? 'Отлично! Теперь ты знаешь, что печатать.'
+      : this.drillError
+        ? 'Не та буква или английская раскладка. Попробуй ещё.'
+        : 'Напечатай КОТ на клавиатуре (русская раскладка).';
+    const color = this.drillDone
+      ? TEXT_COLORS.success
+      : this.drillError
+        ? TEXT_COLORS.danger
+        : TEXT_COLORS.subtitle;
+    const hint = this.scene.add
+      .text(centerX, inputY + 52, message, uiText('17px', color, this.drillDone))
+      .setOrigin(0.5);
+
+    this.container.add([title, word, avatar, box, typedText, hint]);
+  }
+
+  private renderTrap(centerX: number, portrait: boolean): void {
+    const title = this.scene.add
+      .text(centerX, portrait ? 120 : 100, 'Обманки', uiText(portrait ? '24px' : '28px', TEXT_COLORS.danger, true))
+      .setOrigin(0.5);
+
+    const avatar = createMonsterAvatar(this.scene, 'trap').container;
+    avatar.setPosition(centerX, portrait ? 300 : 260);
+    avatar.setScale(portrait ? 1.5 : 1.7);
+
+    const word = this.scene.add
+      .text(centerX, portrait ? 200 : 160, 'ЛЕС', uiText('34px', TEXT_COLORS.primary, true))
+      .setOrigin(0.5);
+    const mark = this.scene.add
+      .text(centerX + 62, portrait ? 176 : 136, '!', uiText('34px', TEXT_COLORS.danger, true))
+      .setOrigin(0.5);
+
+    const hint = this.scene.add
+      .text(
+        centerX,
+        portrait ? 400 : 350,
+        'Красные глаза и красный «!» — обманка.\nЕё слово печатать нельзя: потеряешь жизнь.\nПросто дай ей пройти мимо.',
+        uiText(portrait ? '17px' : '19px', TEXT_COLORS.primary),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center')
+      .setWordWrapWidth(portrait ? 440 : 620);
+
+    this.container.add([title, word, mark, avatar, hint]);
+  }
+
+  private renderAbilities(centerX: number, portrait: boolean): void {
+    const title = this.scene.add
+      .text(centerX, portrait ? 118 : 96, 'События и способности', uiText(portrait ? '23px' : '28px', TEXT_COLORS.primary, true))
+      .setOrigin(0.5);
+
+    const columnGap = portrait ? 12 : 30;
+    const columnWidth = portrait ? 226 : 360;
+    const leftX = centerX - columnWidth / 2 - columnGap / 2;
+    const rightX = centerX + columnWidth / 2 + columnGap / 2;
+    const top = portrait ? 165 : 140;
+
+    const eventsTitle = this.scene.add
+      .text(leftX, top, 'СОБЫТИЯ ВОЛН', uiText('16px', TEXT_COLORS.accent, true))
+      .setOrigin(0.5);
+    const eventsText = this.scene.add
+      .text(
+        leftX,
+        top + 30,
+        'Туман — больше призраков\nОсада — монстры парами\nТишина — без обманок\nРывок — монстры быстрее',
+        uiText(portrait ? '14px' : '16px', TEXT_COLORS.primary),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center')
+      .setWordWrapWidth(columnWidth);
+
+    const abilitiesTitle = this.scene.add
+      .text(rightX, top, 'СПОСОБНОСТИ', uiText('16px', TEXT_COLORS.accent, true))
+      .setOrigin(0.5);
+    const abilitiesText = this.scene.add
+      .text(
+        rightX,
+        top + 30,
+        'Цепная реакция — срезает буквы\nИнженер — щиты базы\nБомбардир — сильнее взрыв\nКомбо-мастер — больше очков',
+        uiText(portrait ? '14px' : '16px', TEXT_COLORS.primary),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center')
+      .setWordWrapWidth(columnWidth);
+
+    const hint = this.scene.add
+      .text(
+        centerX,
+        portrait ? 520 : 400,
+        'После каждой 2-й волны выбирай одну способность.\nПовторный выбор усиливает её.',
+        uiText(portrait ? '16px' : '18px', TEXT_COLORS.subtitle),
+      )
+      .setOrigin(0.5, 0)
+      .setAlign('center');
+
+    this.container.add([title, eventsTitle, eventsText, abilitiesTitle, abilitiesText, hint]);
+  }
+
+  private renderFooter(centerX: number, width: number, height: number, portrait: boolean): void {
+    const y = height - (portrait ? 70 : 54);
+    const half = BUTTON_WIDTH / 2 + BUTTON_GAP / 2;
+
+    if (this.step > 0) {
+      const back = createButton(this.scene, centerX - half, y, {
+        label: '← Назад',
+        width: BUTTON_WIDTH,
+        height: BUTTON_HEIGHT,
+        variant: 'secondary',
+        onPress: () => {
+          this.step -= 1;
+          this.typed = '';
+          this.drillDone = false;
+          this.drillError = false;
+          this.render();
+        },
+      });
+      this.container.add(back);
+    }
+
+    if (this.step === 1 && !this.drillDone) {
+      const hint = this.scene.add
+        .text(width / 2 + (this.step > 0 ? half : 0), y, 'Сначала напечатай слово', uiText('16px', TEXT_COLORS.hint, true))
+        .setOrigin(0.5);
+      this.container.add(hint);
+      return;
+    }
+
+    const last = this.step === STEPS - 1;
+    const next = createButton(this.scene, this.step > 0 ? centerX + half : centerX, y, {
+      label: last ? '▶ В бой' : 'Далее →',
+      width: last ? 220 : BUTTON_WIDTH,
+      height: BUTTON_HEIGHT,
+      onPress: () => {
+        if (last) {
+          this.finish();
+          return;
+        }
+        this.step += 1;
+        this.typed = '';
+        this.drillDone = false;
+        this.drillError = false;
+        this.render();
+      },
+    });
+    this.container.add(next);
   }
 }

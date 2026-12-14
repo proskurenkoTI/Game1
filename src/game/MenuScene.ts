@@ -76,9 +76,9 @@ export class MenuScene extends Phaser.Scene {
       () => this.openAlphabetLevels(),
     );
 
-    const smallWidth = portrait ? 202 : 196;
+    const smallWidth = portrait ? 148 : 150;
     const smallY = panelTop + panelHeight - (portrait ? 118 : 62);
-    const smallOffset = smallWidth / 2 + 8;
+    const smallOffset = smallWidth + 8;
 
     this.createIconButton(
       centerX - smallOffset,
@@ -88,6 +88,15 @@ export class MenuScene extends Phaser.Scene {
       'trophy',
       'Рекорды',
       () => this.openRecords(),
+    );
+    this.createIconButton(
+      centerX,
+      smallY,
+      smallWidth,
+      48,
+      'book',
+      'Обучение',
+      () => this.scene.start('GameScene', { forceTutorial: true }),
     );
     this.createIconButton(
       centerX + smallOffset,

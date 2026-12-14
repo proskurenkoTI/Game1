@@ -64,6 +64,7 @@ import { getDailyChallenge, recordDailyRun } from './dailyChallenge';
 import { getNextAchievement, recordDefenseRun } from './defenseStats';
 import { HowToPlayScreen } from './howToPlayScreen';
 import { PauseScreen } from './pauseScreen';
+import { hasSeenTutorial, markTutorialSeen } from './tutorialProgress';
 import { WaveRunner } from './waves';
 import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme } from './theme';
 
@@ -119,6 +120,7 @@ export class GameScene extends Phaser.Scene {
   private introScreen: HowToPlayScreen | null = null;
   private waitingForStart = false;
   private skipIntro = false;
+  private forceTutorial = false;
 
   constructor() {
     super('GameScene');
@@ -131,13 +133,14 @@ export class GameScene extends Phaser.Scene {
    * старте из меню, и при рестарте. Инициализаторы полей конструктора
    * повторно не отрабатывают, поэтому состояние партии сбрасываем здесь.
    */
-  init(data?: { skipIntro?: boolean }): void {
+  init(data?: { skipIntro?: boolean; forceTutorial?: boolean }): void {
     this.monsters = [];
     this.lives = START_LIVES;
     this.gameOver = false;
     this.paused = false;
     this.pausedAt = 0;
     this.skipIntro = data?.skipIntro === true;
+    this.forceTutorial = data?.forceTutorial === true;
     this.waitingForStart = false;
     this.scoreKeeper.reset();
     this.kills = 0;
@@ -240,8 +243,16 @@ export class GameScene extends Phaser.Scene {
    * недоступны, пока игрок не нажмёт «В бой».
    */
   private showIntro(): void {
+    // Опытный игрок сразу попадает в бой. Обучение можно открыть из меню.
+    if (hasSeenTutorial() && !this.forceTutorial) {
+      this.startGame();
+      return;
+    }
     this.waitingForStart = true;
-    this.introScreen = new HowToPlayScreen(this, () => this.startGame());
+    this.introScreen = new HowToPlayScreen(this, () => {
+      markTutorialSeen();
+      this.startGame();
+    });
   }
 
   /** Убирает инструкцию и запускает первую волну. */
