@@ -65,7 +65,7 @@ import { getDailyChallenge, recordDailyRun } from './dailyChallenge';
 import { getNextAchievement, recordDefenseRun } from './defenseStats';
 import { PauseScreen } from './pauseScreen';
 import { hasSeenTutorial, markTutorialSeen } from './tutorialProgress';
-import { TRAINING_MONSTER_SPEED, TRAINING_STEPS } from './training';
+import { TRAINING_MONSTER_SPEED, TRAINING_STEPS, TRAINING_TRAP_SPEED } from './training';
 import { WaveRunner } from './waves';
 import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton } from './uiButton';
@@ -282,7 +282,7 @@ export class GameScene extends Phaser.Scene {
       speed: TRAINING_MONSTER_SPEED,
     };
     const monster = createMonster(this, config, this.monsters, step.kind);
-    monster.speed = TRAINING_MONSTER_SPEED;
+    monster.speed = step.kind === 'trap' ? TRAINING_TRAP_SPEED : TRAINING_MONSTER_SPEED;
     // Учебный монстр стартует ниже панели подсказки, чтобы она его не закрывала.
     const spawnY = this.trainingSpawnY();
     monster.y = spawnY;

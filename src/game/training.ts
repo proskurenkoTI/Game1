@@ -6,6 +6,8 @@ import type { MonsterKind } from './monsters';
 
 /** Скорость учебных монстров, px/с: успевает прочитать и набрать. */
 export const TRAINING_MONSTER_SPEED = 14;
+/** Обманку не нужно печатать, поэтому она проходит быстрее остальных. */
+export const TRAINING_TRAP_SPEED = 34;
 
 export interface TrainingStep {
   kind: MonsterKind;
