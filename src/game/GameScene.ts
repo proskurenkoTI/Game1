@@ -70,6 +70,7 @@ import { TRAINING_MONSTER_SPEED, TRAINING_STEPS, TRAINING_TRAP_SPEED } from './t
 import { WaveRunner } from './waves';
 import { TEXT_COLORS, SHAPE_COLORS, applyCanvasTheme, uiText } from './theme';
 import { createButton } from './uiButton';
+import { createRunId, track } from '../analytics';
 
 /**
  * Сцена «Печатай и стреляй»: монстры ползут к базе, над каждым — слово.
@@ -110,6 +111,7 @@ export class GameScene extends Phaser.Scene {
   private bossSpawned = false;
   private bossKills = 0;
   private runStartedAt = 0;
+  private runId = '';
   /** Текущая фаза забега: 1 — разогрев, 2 — повышенное давление. */
   private phase: RunPhase = 1;
   private waveEvent: WaveEvent | null = null;
@@ -141,7 +143,7 @@ export class GameScene extends Phaser.Scene {
    * старте из меню, и при рестарте. Инициализаторы полей конструктора
    * повторно не отрабатывают, поэтому состояние партии сбрасываем здесь.
    */
-  init(data?: { skipIntro?: boolean; training?: boolean }): void {
+  init(data?: { skipIntro?: boolean; training?: boolean; runId?: string }): void {
     this.monsters = [];
     this.lives = START_LIVES;
     this.gameOver = false;
@@ -149,6 +151,7 @@ export class GameScene extends Phaser.Scene {
     this.pausedAt = 0;
     this.skipIntro = data?.skipIntro === true;
     this.training = data?.training === true;
+    this.runId = data?.runId ?? '';
     this.trainingStepIndex = 0;
     this.trainingRemaining = 0;
     this.trainingFinished = false;
@@ -260,6 +263,7 @@ export class GameScene extends Phaser.Scene {
     this.trainingStepIndex = 0;
     this.trainingFinished = false;
     this.runStartedAt = 0;
+    this.runId = createRunId();
     this.spawnTrainingStep();
   }
 
@@ -437,28 +441,36 @@ export class GameScene extends Phaser.Scene {
       label: '▶ В бой',
       width: 240,
       height: 56,
-      onPress: () => this.finishTraining(),
+      onPress: () => this.finishTraining(false),
     });
     button.setDepth(47);
   }
 
   private skipTraining(): void {
-    this.finishTraining();
+    this.finishTraining(true);
   }
 
-  private finishTraining(): void {
+  private finishTraining(skipped: boolean): void {
+    track('tutorial_finished', { run_id: this.runId, skipped });
     markTutorialSeen();
     this.training = false;
     this.trainingFinished = false;
     this.waitingForStart = false;
-    this.scene.restart({ skipIntro: true });
+    this.scene.restart({ skipIntro: true, runId: this.runId });
   }
 
   /** Запускает первую волну обычного забега. */
   private startGame(): void {
     this.waitingForStart = false;
     this.runStartedAt = this.time.now;
+    if (!this.runId) this.runId = createRunId();
+    track('game_start', { run_id: this.runId });
     this.startWave(1);
+  }
+
+  private elapsedSeconds(): number {
+    if (this.runStartedAt <= 0) return 0;
+    return Math.max(0, Math.round((this.time.now - this.runStartedAt) / 1000));
   }
 
   // ── Пауза ─────────────────────────────────────────────────────────
@@ -960,6 +972,14 @@ export class GameScene extends Phaser.Scene {
       // накладывается на баннер волны и босса.
       this.feedback.phaseBanner(`ФАЗА 2 · ВОЛНА ${wave}${bossLabel}`);
       playEvent();
+      if (phase === 2) {
+        track('phase_2_reached', {
+          run_id: this.runId,
+          wave,
+          score: this.scoreKeeper.score,
+          elapsed_sec: this.elapsedSeconds(),
+        });
+      }
     } else if (this.waveEvent) {
       this.feedback.eventBanner(this.waveEvent.title, this.waveEvent.description);
       playEvent();
@@ -971,11 +991,21 @@ export class GameScene extends Phaser.Scene {
 
   /** Полный сброс партии: вызывается кнопкой «Ещё» на экране итогов. */
   private resetAndRestart(): void {
+    track('restart', {
+      run_id: this.runId,
+      score: this.scoreKeeper.score,
+      wave: this.waveRunner.wave,
+      phase: this.phase,
+    });
     this.scene.restart({ skipIntro: true });
   }
 
   /** Возврат в главное меню кнопкой «Домой» на HUD. */
   private goToMenu(): void {
+    track('home_clicked', {
+      run_id: this.runId || 'unknown',
+      from: this.training ? 'training' : 'game',
+    });
     this.scene.start('MenuScene');
   }
 
@@ -1020,6 +1050,14 @@ export class GameScene extends Phaser.Scene {
       MAX_BONUS_LEVEL,
     );
     this.bonusLevels[bonus.kind] = nextLevel;
+    track('upgrade_selected', {
+      run_id: this.runId,
+      upgrade_id: bonus.kind,
+      level: nextLevel,
+      wave: this.waveRunner.wave,
+      phase: this.phase,
+      score: this.scoreKeeper.score,
+    });
     this.closeBonus();
     this.applyDefenseBonus(bonus.kind, nextLevel);
     this.startWave(this.waveRunner.wave + 1);
@@ -1081,6 +1119,14 @@ export class GameScene extends Phaser.Scene {
     this.closePause();
     this.closeBonus();
     const timeMs = Math.max(0, this.time.now - this.runStartedAt);
+    track('game_over', {
+      run_id: this.runId,
+      score: this.scoreKeeper.score,
+      wave: this.waveRunner.wave,
+      phase: this.phase,
+      duration_sec: Math.round(timeMs / 1000),
+      outcome: 'defeat',
+    });
     const runSummary = {
       kills: this.kills,
       wave: this.waveRunner.wave,

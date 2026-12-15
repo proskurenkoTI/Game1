@@ -284,10 +284,13 @@ node node_modules/typescript/bin/tsc --noEmit
 ├── .github/workflows/deploy.yml   # публикация на GitHub Pages
 ├── architecture.drawio            # архитектурная схема для draw.io
 ├── ARCHITECTURE.md                # описание схемы и ответы на вопросы
+├── ANALYTICS_PLAN.md              # вопросы, карта событий и проверка Метрики
+├── PERFORMANCE_NOTES.md           # длинная сессия, браузеры, телефон
 ├── PLAYTEST_NOTES.md              # наблюдения тестировщиков и исправления
 ├── screenshots/                   # скриншоты меню и игры
 ├── src/
 │   ├── main.ts                    # точка входа, мобильный viewport
+│   ├── analytics.ts               # track() и run_id для Яндекс Метрики
 │   ├── style.css                  # страница вокруг canvas
 │   └── game/
 │       ├── config.ts              # конфигурация Phaser и список сцен
@@ -371,6 +374,54 @@ node node_modules/typescript/bin/tsc --noEmit
 | Два дополнительных теста | [`PLAYTEST_NOTES.md`](./PLAYTEST_NOTES.md) |
 | README и CHANGELOG | обновлены разделами практики №3 |
 
+## Документация практики №4
+
+- [`PERFORMANCE_NOTES.md`](./PERFORMANCE_NOTES.md) — структура 10-минутной
+  сессии, ожидания, проверка браузеров, телефона и известные проблемы.
+- Три этапа сложности описаны в `PERFORMANCE_NOTES.md` и в разделе
+  «Оборона базы» выше: ранний (волны 1–5), средний (6–9), поздний (10+).
+- Что осталось: провести 10-минутный тест с человеком, проверить второй
+  браузер, размеры окна и реальный телефон, затем заполнить наблюдения
+  в `PERFORMANCE_NOTES.md`.
+
+### Что сдаётся
+
+| Требование | Где смотреть |
+|---|---|
+| Публичная ссылка | https://proskurenkoti.github.io/Game1/ |
+| Репозиторий | https://github.com/proskurenkoTI/Game1 |
+| Альфа-версия и 10–15 минут игры | бесконечные волны, боссы, события, способности |
+| Три этапа сложности | `PERFORMANCE_NOTES.md` |
+| Два браузера и телефон | таблица совместимости в `PERFORMANCE_NOTES.md` |
+| `PERFORMANCE_NOTES.md` | [`PERFORMANCE_NOTES.md`](./PERFORMANCE_NOTES.md) |
+| README и CHANGELOG | обновлены разделами практики №4 |
+
+## Документация практики №5
+
+- [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md) — вопросы, карта событий,
+  параметры, ожидаемый порядок и проверка.
+- [`src/analytics.ts`](./src/analytics.ts) — безопасная функция `track()`,
+  которая не ломает игру при недоступной Метрике.
+- `index.html` — код счётчика Яндекс Метрики; номер задаётся в
+  `window.YM_COUNTER_ID` (сейчас `0`, нужно вписать номер своего счётчика).
+- События: `tutorial_finished`, `game_start`, `phase_2_reached`,
+  `upgrade_selected`, `game_over`, `restart`, `home_clicked`.
+- Что осталось: создать счётчик и цели в Метрике, вписать номер в
+  `index.html`, опубликовать, проверить доставку событий из публичной
+  версии, пригласить тестировщиков и приложить снимок отчёта.
+
+### Что сдаётся
+
+| Требование | Где смотреть |
+|---|---|
+| Публичная ссылка | https://proskurenkoti.github.io/Game1/ |
+| Репозиторий | https://github.com/proskurenkoTI/Game1 |
+| `ANALYTICS_PLAN.md` | [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md) |
+| Код аналитики | `src/analytics.ts`, `index.html` |
+| Карта событий и параметры | [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md) |
+| Снимок Метрики и тестировщики | заполняется после подключения счётчика |
+| Два числа | приглашённые тестировщики и посетители в `ANALYTICS_PLAN.md` |
+
 ## Скрипты
 
 | Команда | Назначение |
@@ -412,6 +463,8 @@ node node_modules/typescript/bin/tsc --noEmit
   должен работать после перехода из меню в игру. Это изменение всё ещё
   нужно проверить на реальном телефоне.
 - Баланс бонусов, событий и боссов нужно проверить на живых игроках.
+- Аналитика начнёт отправлять события в Метрику после ввода номера счётчика
+  в `window.YM_COUNTER_ID` в `index.html`.
 - В production-сборке Vite предупреждает о размере чанка: Phaser занимает
   около 1.4 МБ. Для игры без ассетов это ожидаемо.
 

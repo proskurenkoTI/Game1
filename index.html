@@ -5,6 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#111827" />
     <title>Печатай и стреляй</title>
+    <!--
+      Яндекс Метрика. Вставьте номер счётчика вместо 0.
+      Пока номер равен 0, скрипт Метрики не загружается.
+    -->
+    <script>
+      window.YM_COUNTER_ID = 0;
+      if (window.YM_COUNTER_ID) {
+        (function (m, e, t, r, i, k, a) {
+          m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+          m[i].l = 1 * new Date();
+          for (var j = 0; j < document.scripts.length; j++) {
+            var s = document.scripts[j];
+            if (s.src === r) { k = s; break; }
+          }
+          if (!k) {
+            k = e.createElement(t);
+            k.async = 1;
+            k.src = r;
+            a = e.getElementsByTagName(t)[0];
+            a.parentNode.insertBefore(k, a);
+          }
+        })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+        ym(window.YM_COUNTER_ID, 'init', {
+          clickmap: true,
+          trackLinks: true,
+          accurateTrackBounce: true,
+          webvisor: false,
+        });
+      }
+    </script>
   </head>
   <body>
     <main id="app">
