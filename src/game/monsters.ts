@@ -406,13 +406,9 @@ export function createMonster(
   const container = scene.add.container(x, MONSTER_SPAWN_Y);
   const avatar = createMonsterAvatar(scene, kind);
   const wordText = scene.add
-    .text(0, -44, label, {
-      ...uiText('20px', TEXT_COLORS.onField, true),
-      backgroundColor: 'rgba(31, 42, 18, 0.62)',
-      padding: { x: 6, y: 2 },
-    })
+    .text(0, -44, label, uiText('20px', TEXT_COLORS.onField, true))
     .setOrigin(0.5)
-    .setStroke('#1f2a12', 4);
+    .setStroke('#1f2a12', 5);
   // Значок «меня прикрывает щит», скрыт, пока щит жив.
   const shieldBadge = scene.add
     .text(0, 30, 'S', uiText('12px', TEXT_COLORS.accent, true))
