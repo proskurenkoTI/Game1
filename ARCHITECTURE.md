@@ -1,6 +1,11 @@
 # Архитектура игры
 
-Схема показывает основные части проекта и связи между ними.
+Основная схема для сдачи — в формате draw.io:
+[`architecture.drawio`](./architecture.drawio). Её можно открыть в draw.io Desktop
+или на [app.diagrams.net](https://app.diagrams.net/).
+
+Ниже — та же схема в Mermaid для быстрого просмотра на GitHub и текстовое
+описание связей.
 
 ```mermaid
 flowchart TD

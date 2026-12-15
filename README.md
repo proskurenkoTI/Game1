@@ -282,7 +282,8 @@ node node_modules/typescript/bin/tsc --noEmit
 ```text
 .
 ├── .github/workflows/deploy.yml   # публикация на GitHub Pages
-├── ARCHITECTURE.md                # схема частей игры и ответы на вопросы
+├── architecture.drawio            # архитектурная схема для draw.io
+├── ARCHITECTURE.md                # описание схемы и ответы на вопросы
 ├── PLAYTEST_NOTES.md              # наблюдения тестировщиков и исправления
 ├── screenshots/                   # скриншоты меню и игры
 ├── src/
@@ -328,7 +329,10 @@ node node_modules/typescript/bin/tsc --noEmit
 
 ## Документация практики №2
 
-- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — схема модулей и ответы на три вопроса.
+- [`architecture.drawio`](./architecture.drawio) — архитектурная схема в формате
+  draw.io (открывается в draw.io Desktop или на app.diagrams.net).
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — текстовая версия схемы, Mermaid-копия
+  и ответы на три вопроса.
 - [`PLAYTEST_NOTES.md`](./PLAYTEST_NOTES.md) — проверка игры другим студентом
   и таблица регрессии (пауза, фаза 2, рестарт, консоль).
 - Раздел «Практика №2» в [`CHANGELOG.md`](./CHANGELOG.md) — что изменено и зачем.
@@ -342,7 +346,7 @@ node node_modules/typescript/bin/tsc --noEmit
 | Пауза и продолжение | `src/game/GameScene.ts`, `src/game/pauseScreen.ts` |
 | Вторая фаза | раздел «Фазы забега» выше, `src/game/gameConfig.ts` |
 | Три настройки в одном месте | `PHASE_2_WAVE`, `PHASE_2_SPEED_MULT`, `PHASE_2_SPAWN_PACE` |
-| Архитектурная схема | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
+| Архитектурная схема | [`architecture.drawio`](./architecture.drawio) |
 | Ответы на три вопроса | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
 | Проверка другим студентом и регрессия | [`PLAYTEST_NOTES.md`](./PLAYTEST_NOTES.md) |
 | Отчёт по изменениям | раздел «Практика №2» в [`CHANGELOG.md`](./CHANGELOG.md) |
