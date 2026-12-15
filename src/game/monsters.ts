@@ -344,6 +344,32 @@ function makeBossWords(blocked: string[], count: number): string[] {
  * Заводит монстра у верхнего края поля.
  * Обманка отличается визуально: курсив, красный цвет и мигание.
  */
+const MIN_SPAWN_X = 80;
+const MIN_SPAWN_SPACING = 150;
+
+/** Выбирает место для нового монстра подальше от уже летящих. */
+function pickSpawnX(width: number, alive: Monster[]): number {
+  const minX = Math.min(MIN_SPAWN_X, width / 4);
+  const maxX = width - minX;
+  if (alive.length === 0) return Phaser.Math.Between(minX, maxX);
+
+  let bestX = Phaser.Math.Between(minX, maxX);
+  let bestNearest = -1;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const candidate = Phaser.Math.Between(minX, maxX);
+    const nearest = alive.reduce(
+      (min, monster) => Math.min(min, Math.abs(monster.x - candidate)),
+      Number.POSITIVE_INFINITY,
+    );
+    if (nearest > bestNearest) {
+      bestNearest = nearest;
+      bestX = candidate;
+    }
+    if (nearest >= MIN_SPAWN_SPACING) break;
+  }
+  return bestX;
+}
+
 export function createMonster(
   scene: Phaser.Scene,
   config: WaveConfig,
@@ -371,7 +397,7 @@ export function createMonster(
   }
 
   const { word, label } = picked;
-  const x = Phaser.Math.Between(80, width - 80);
+  const x = pickSpawnX(width, alive);
   const speed =
     fallSpeedFor(config.speed, word.length) *
     Phaser.Math.FloatBetween(0.9, 1.1) *
@@ -380,7 +406,11 @@ export function createMonster(
   const container = scene.add.container(x, MONSTER_SPAWN_Y);
   const avatar = createMonsterAvatar(scene, kind);
   const wordText = scene.add
-    .text(0, -44, label, uiText('20px', TEXT_COLORS.onField, true))
+    .text(0, -44, label, {
+      ...uiText('20px', TEXT_COLORS.onField, true),
+      backgroundColor: 'rgba(31, 42, 18, 0.62)',
+      padding: { x: 6, y: 2 },
+    })
     .setOrigin(0.5)
     .setStroke('#1f2a12', 4);
   // Значок «меня прикрывает щит», скрыт, пока щит жив.

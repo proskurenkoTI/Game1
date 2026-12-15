@@ -13,6 +13,10 @@ export interface TrainingStep {
   kind: MonsterKind;
   title: string;
   instruction: string;
+  /** Сколько монстров появляется на шаге (например, пара на «Осаде»). */
+  count?: number;
+  /** Необязательная скорость шага, px/с. */
+  speed?: number;
 }
 
 export const TRAINING_STEPS: TrainingStep[] = [
@@ -37,6 +41,11 @@ export const TRAINING_STEPS: TrainingStep[] = [
     instruction: 'Напечатай оба слова через пробел.',
   },
   {
+    kind: 'ghost',
+    title: 'Призрак',
+    instruction: 'Серый полупрозрачный зомби — призрак. Он почти исчезает, но его слово всё равно нужно напечатать.',
+  },
+  {
     kind: 'bomb',
     title: 'Бомба',
     instruction: 'Бомба взрывает соседей. Напечатай слово, чтобы взорвать её.',
@@ -50,5 +59,28 @@ export const TRAINING_STEPS: TrainingStep[] = [
     kind: 'boss',
     title: 'Босс',
     instruction: 'У босса три слова подряд. Напечатай каждое по очереди.',
+  },
+  {
+    kind: 'normal',
+    title: 'Событие «Осада»',
+    instruction: 'Монстры приходят парами. Напечатай обоих.',
+    count: 2,
+  },
+  {
+    kind: 'normal',
+    title: 'Событие «Рывок»',
+    instruction: 'Монстры падают быстрее. Успей напечатать слово.',
+    speed: 30,
+  },
+  {
+    kind: 'ghost',
+    title: 'Событие «Туман»',
+    instruction: 'Чаще появляются призраки. Напечатай призрака.',
+  },
+  {
+    kind: 'normal',
+    title: 'Событие «Тишина»',
+    instruction: 'Обманок нет, но поле плотнее. Напечатай обоих.',
+    count: 2,
   },
 ];

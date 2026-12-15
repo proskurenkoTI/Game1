@@ -52,6 +52,14 @@ export function createDefenseBonusLevels(): DefenseBonusLevels {
   };
 }
 
+/** Все способности с текущими уровнями — используется в обучении. */
+export function getAllDefenseBonuses(levels: DefenseBonusLevels): DefenseBonus[] {
+  return DEFINITIONS.map((definition) => ({
+    ...definition,
+    level: levels[definition.kind],
+  }));
+}
+
 /** Три доступных улучшения; максимальные уровни в выбор не попадают. */
 export function pickDefenseBonuses(levels: DefenseBonusLevels): DefenseBonus[] {
   const pool = DEFINITIONS.filter(

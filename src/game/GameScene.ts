@@ -55,6 +55,7 @@ import { EndScreen, type EndReason } from './endScreen';
 import { BonusScreen } from './bonusScreen';
 import {
   createDefenseBonusLevels,
+  getAllDefenseBonuses,
   MAX_BONUS_LEVEL,
   pickDefenseBonuses,
   type DefenseBonus,
@@ -125,6 +126,7 @@ export class GameScene extends Phaser.Scene {
   /** Обучение на реальном поле: медленные монстры по сценарию. */
   private training = false;
   private trainingStepIndex = 0;
+  private trainingRemaining = 0;
   private trainingFinished = false;
   private trainingHint: Phaser.GameObjects.Container | null = null;
 
@@ -148,6 +150,7 @@ export class GameScene extends Phaser.Scene {
     this.skipIntro = data?.skipIntro === true;
     this.training = data?.training === true;
     this.trainingStepIndex = 0;
+    this.trainingRemaining = 0;
     this.trainingFinished = false;
     this.trainingHint = null;
     this.waitingForStart = false;
@@ -263,34 +266,50 @@ export class GameScene extends Phaser.Scene {
   private spawnTrainingStep(): void {
     if (!this.training || this.trainingFinished) return;
     if (this.trainingStepIndex >= TRAINING_STEPS.length) {
-      this.showTrainingFinale();
+      this.showTrainingAbilityChoice();
       return;
     }
 
     const step = TRAINING_STEPS[this.trainingStepIndex];
+    const count = step.count ?? 1;
+    this.trainingRemaining = count;
     this.typing.clear();
     this.showTrainingHint(step.title, step.instruction);
 
     const config = {
       ...getWaveConfig(1),
-      totalMonsters: 1,
-      maxConcurrent: 1,
+      totalMonsters: count,
+      maxConcurrent: count,
       minWordLen: 3,
       maxWordLen: 4,
       trapChance: 0,
       specialChance: 0,
       speed: TRAINING_MONSTER_SPEED,
     };
-    const monster = createMonster(this, config, this.monsters, step.kind);
-    monster.speed = step.kind === 'trap' ? TRAINING_TRAP_SPEED : TRAINING_MONSTER_SPEED;
-    // Учебный монстр стартует ниже панели подсказки, чтобы она его не закрывала.
     const spawnY = this.trainingSpawnY();
-    monster.y = spawnY;
-    monster.container.y = spawnY;
-    if (monster.kind === 'bomb') {
-      this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
+    const speed = step.kind === 'trap'
+      ? TRAINING_TRAP_SPEED
+      : step.speed ?? TRAINING_MONSTER_SPEED;
+    const { width } = this.scale;
+
+    for (let i = 0; i < count; i += 1) {
+      const monster = createMonster(this, config, this.monsters, step.kind);
+      monster.speed = speed;
+      monster.y = spawnY;
+      monster.container.y = spawnY;
+      // На парных шагах разводим монстров по разным сторонам,
+      // чтобы их слова не перекрывались.
+      if (count > 1) {
+        const x = width * (0.32 + (0.36 * i) / (count - 1));
+        monster.x = x;
+        monster.targetX = x;
+        monster.container.x = x;
+      }
+      if (monster.kind === 'bomb') {
+        this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
+      }
+      this.monsters.push(monster);
     }
-    this.monsters.push(monster);
     this.hud.update(this.takeSnapshot());
   }
 
@@ -346,9 +365,12 @@ export class GameScene extends Phaser.Scene {
 
   private advanceTraining(): void {
     if (!this.training || this.trainingFinished) return;
+    this.trainingRemaining = Math.max(0, this.trainingRemaining - 1);
+    if (this.trainingRemaining > 0) return;
+
     this.trainingStepIndex += 1;
     if (this.trainingStepIndex >= TRAINING_STEPS.length) {
-      this.showTrainingFinale();
+      this.showTrainingAbilityChoice();
       return;
     }
     this.time.delayedCall(450, () => {
@@ -356,7 +378,23 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private showTrainingFinale(): void {
+  /** Интерактивный выбор способности: показывает все четыре с описанием эффекта. */
+  private showTrainingAbilityChoice(): void {
+    if (!this.training || this.trainingFinished) return;
+    this.typing.clear();
+    this.trainingHint?.destroy();
+    this.trainingHint = null;
+    this.waitingForBonus = true;
+
+    const options = getAllDefenseBonuses(this.bonusLevels);
+    this.bonusScreen = new BonusScreen(this, 2, options, (bonus) => {
+      this.bonusLevels[bonus.kind] = 1;
+      this.closeBonus();
+      this.showTrainingFinale(bonus.title);
+    });
+  }
+
+  private showTrainingFinale(chosenTitle: string): void {
     if (!this.training || this.trainingFinished) return;
     this.trainingFinished = true;
     this.waitingForStart = true;
@@ -367,17 +405,16 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const portrait = height > width;
     const centerX = width / 2;
+    const centerY = height / 2;
 
     this.add
-      .rectangle(centerX, height / 2, width, height, SHAPE_COLORS.overlay, 0.92)
+      .rectangle(centerX, centerY, width, height, SHAPE_COLORS.overlay, 0.92)
       .setDepth(45)
       .setInteractive();
-
-    const titleY = portrait ? 70 : 54;
     this.add
       .text(
         centerX,
-        titleY,
+        centerY - (portrait ? 140 : 100),
         'Обучение пройдено',
         uiText(portrait ? '30px' : '38px', TEXT_COLORS.accent, true),
       )
@@ -386,82 +423,17 @@ export class GameScene extends Phaser.Scene {
     this.add
       .text(
         centerX,
-        titleY + 40,
-        'Что ещё встретится в забеге',
-        uiText(portrait ? '16px' : '18px', TEXT_COLORS.subtitle),
+        centerY - (portrait ? 50 : 20),
+        `Ты выбрал способность «${chosenTitle}».\n` +
+          'В забеге способности предлагаются после каждой 2-й волны,\n' +
+          'а повторный выбор усиливает их до 5 уровня.',
+        uiText(portrait ? '16px' : '18px', TEXT_COLORS.primary),
       )
       .setOrigin(0.5)
-      .setDepth(46);
-
-    const cardWidth = portrait ? width - 48 : (width - 72) / 2;
-    const gap = 24;
-    const cardsTop = portrait ? 150 : 120;
-    const cardHeight = portrait ? 230 : 250;
-    const leftX = portrait ? centerX : centerX - cardWidth / 2 - gap / 2;
-    const rightX = portrait ? centerX : centerX + cardWidth / 2 + gap / 2;
-    const eventsY = cardsTop;
-    const abilitiesY = portrait ? cardsTop + cardHeight + 20 : cardsTop;
-
-    const addInfoCard = (
-      x: number,
-      y: number,
-      heading: string,
-      lines: string,
-    ): void => {
-      this.add
-        .rectangle(x, y + cardHeight / 2, cardWidth, cardHeight, SHAPE_COLORS.panelAlt, 1)
-        .setStrokeStyle(2, SHAPE_COLORS.line)
-        .setDepth(46);
-      this.add
-        .text(x, y + 24, heading, uiText(portrait ? '17px' : '18px', TEXT_COLORS.accent, true))
-        .setOrigin(0.5)
-        .setDepth(46);
-      this.add
-        .text(
-          x - (cardWidth - 36) / 2,
-          y + 56,
-          lines,
-          uiText(portrait ? '15px' : '16px', TEXT_COLORS.primary),
-        )
-        .setOrigin(0, 0)
-        .setAlign('left')
-        .setWordWrapWidth(cardWidth - 36)
-        .setDepth(46);
-    };
-
-    addInfoCard(
-      leftX,
-      eventsY,
-      'СОБЫТИЯ ВОЛН',
-      '• Туман — чаще появляются призраки\n' +
-        '• Осада — монстры приходят парами\n' +
-        '• Тишина — обманок нет, поле плотнее\n' +
-        '• Рывок — монстры падают быстрее',
-    );
-    addInfoCard(
-      rightX,
-      abilitiesY,
-      'СПОСОБНОСТИ',
-      '• Цепная реакция — срезает буквы у ближайшей цели\n' +
-        '• Инженер базы — щиты, поглощающие прорывы\n' +
-        '• Бомбардир — шире взрыв бомб и больше очков за цепь\n' +
-        '• Комбо-мастер — больше очков за серию и легче лечение',
-    );
-
-    const noteY = portrait ? abilitiesY + cardHeight + 26 : cardsTop + cardHeight + 26;
-    this.add
-      .text(
-        centerX,
-        noteY,
-        'После каждой 2-й волны выбирай одну способность.\n' +
-          'Повторный выбор усиливает её до 5 уровня.',
-        uiText(portrait ? '16px' : '17px', TEXT_COLORS.subtitle),
-      )
-      .setOrigin(0.5, 0)
       .setAlign('center')
       .setDepth(46);
 
-    const button = createButton(this, centerX, portrait ? 800 : 500, {
+    const button = createButton(this, centerX, centerY + (portrait ? 130 : 90), {
       label: '▶ В бой',
       width: 240,
       height: 56,

@@ -65,6 +65,7 @@ export class BonusScreen {
       .rectangle(centerX, centerY, width, height, SHAPE_COLORS.overlay, OVERLAY_ALPHA)
       .setInteractive();
 
+    const fourCards = options.length > 3;
     const titleY = centerY - (portrait ? 250 : 190);
     const hintY = titleY + (portrait ? 40 : 34);
     const cardsTop = hintY + (portrait ? 54 : 48);
@@ -84,8 +85,8 @@ export class BonusScreen {
       .setAlign('center');
 
     const cardWidth = portrait ? width - 48 : 520;
-    const cardHeight = portrait ? 108 : 94;
-    const gap = portrait ? 12 : 14;
+    const cardHeight = fourCards ? (portrait ? 92 : 80) : portrait ? 108 : 94;
+    const gap = fourCards ? (portrait ? 8 : 10) : portrait ? 12 : 14;
     const startY = cardsTop + cardHeight / 2;
 
     const cards = options.map((option, index) =>
