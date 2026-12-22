@@ -2,46 +2,41 @@
 
 ## Вопросы, на которые отвечает аналитика
 
-1. Сколько посетителей начали забег?
-2. Сколько попыток доходит до второй фазы?
-3. На какой волне и фазе чаще всего заканчивается попытка?
-4. Какие способности игроки выбирают чаще всего и из каких предложенных?
-5. Начинают ли игроки новую попытку после поражения?
-6. Проходят ли новые игроки обучение или пропускают его?
-7. Как часто игроки бросают забег, не дожидаясь поражения?
+1. Сколько посетителей начали игру?
+2. Сколько новых игроков завершили обучение (или пропустили его)?
+3. Сколько попыток доходит до второй фазы?
+4. На какой волне и фазе чаще всего заканчивается попытка?
+5. Какие способности игроки выбирают чаще всего и из каких предложенных?
+6. Начинают ли игроки новую попытку после поражения?
 
 ## Карта событий
 
 | Событие | Когда отправляется |
 |---|---|
-| `tutorial_started` | Началось обучение (первый вход или запуск из меню) |
 | `tutorial_finished` | Обучение завершено кнопкой «В бой» или пропущено |
-| `game_start` | Начался обычный забег (после обучения, из меню или рестарта) |
-| `phase_2_reached` | Первый переход во вторую фазу (10-я волна) |
+| `game_start` | Начался обычный забег (после обучения, из меню или после «Ещё раз») |
 | `upgrade_selected` | Игрок выбрал способность после волны |
+| `phase_2_reached` | Первый переход во вторую фазу (10-я волна) |
 | `game_over` | Забег закончился поражением |
-| `restart` | Нажата кнопка «Ещё раз» на экране итогов |
-| `run_abandoned` | Забег брошен: выход в меню во время игры или уход со страницы (`pagehide`) |
+| `game_retry` | Нажата кнопка «Ещё раз» на экране итогов |
 
 ## Параметры событий
 
 | Параметр | Где используется | Значение |
 |---|---|---|
-| `run_id` | все события | Уникальный ID попытки; новый при каждом рестарте |
+| `run_id` | все события | Уникальный ID попытки; новый при каждом забеге |
 | `game_version` | все события | Версия игры, сейчас `1.0.0` |
-| `source` | `tutorial_started`, `game_start` | Для обучения: `first` или `menu`; для забега: `tutorial`, `menu` или `restart` |
 | `skipped` | `tutorial_finished` | `true`, если обучение пропустили |
 | `elapsed_sec` | `tutorial_finished`, `phase_2_reached` | Секунд с начала обучения или забега соответственно |
-| `wave` | `phase_2_reached`, `upgrade_selected`, `game_over`, `restart`, `run_abandoned` | Номер волны |
-| `phase` | `upgrade_selected`, `game_over`, `restart`, `run_abandoned` | Текущая фаза: 1 или 2 |
-| `score` | `phase_2_reached`, `upgrade_selected`, `game_over`, `restart`, `run_abandoned` | Счёт на момент события |
-| `duration_sec` | `game_over`, `run_abandoned` | Длительность без учёта паузы (у `pagehide` — от начала забега) |
+| `wave` | `phase_2_reached`, `upgrade_selected`, `game_over`, `game_retry` | Номер волны |
+| `phase` | `upgrade_selected`, `game_over`, `game_retry` | Текущая фаза: 1 или 2 |
+| `score` | `phase_2_reached`, `upgrade_selected`, `game_over`, `game_retry` | Счёт на момент события |
+| `duration_sec` | `game_over` | Длительность забега без учёта паузы |
 | `outcome` | `game_over` | Исход, сейчас `defeat` |
 | `kills` | `game_over` | Сколько монстров уничтожено за забег |
 | `upgrade_id` | `upgrade_selected` | `chain`, `engineer`, `bombardier`, `comboMaster` |
 | `level` | `upgrade_selected` | Новый уровень способности, 1–5 |
 | `offered_ids` | `upgrade_selected` | Три предложенные способности через запятую |
-| `reason` | `run_abandoned` | `home` — кнопка «Домой» на HUD, `pagehide` — закрытие/уход со страницы |
 
 Персональные данные не собираются, покадровые координаты не отправляются,
 Вебвизор отключён (`webvisor: false`).
@@ -51,30 +46,24 @@
 Первый вход нового игрока:
 
 ```
-tutorial_started → tutorial_finished → game_start → upgrade_selected
-→ phase_2_reached → game_over → restart → game_start
+tutorial_finished → game_start → upgrade_selected → phase_2_reached
+→ game_over → game_retry → game_start
 ```
 
 Если обучение пропущено:
 
 ```
-tutorial_started → tutorial_finished (skipped: true) → game_start → ...
+tutorial_finished (skipped: true) → game_start → ...
 ```
 
 Повторный вход:
 
 ```
-game_start → upgrade_selected → game_over → restart → game_start
+game_start → upgrade_selected → game_over → game_retry → game_start
 ```
 
-Если игрок бросил забег до поражения:
-
-```
-game_start → upgrade_selected → run_abandoned (reason: home / pagehide)
-```
-
-После `game_over` событие `run_abandoned` не отправляется: забег уже завершён.
-Выход в меню с экрана итогов отдельным событием не считается.
+Если игрок закрыл вкладку или вышел в меню до поражения, `game_over` не
+отправляется: попытка не завершена, это видно по отсутствию цели в визите.
 
 ## Настройка Яндекс Метрики
 
@@ -86,19 +75,18 @@ game_start → upgrade_selected → run_abandoned (reason: home / pagehide)
 - Вебвизор и запись личных данных отключены;
 - номер вписан в `index.html` (`window.YM_COUNTER_ID = 115271117`) и опубликован.
 
-В разделе «Цели» созданы 8 целей типа «Целевое событие» с точными
-идентификаторами (устаревшая цель `home_clicked` удалена 22.12.2026):
+Итоговый набор — 6 целей типа «Целевое событие» с точными идентификаторами
+(лишние цели `tutorial_started`, `restart`, `run_abandoned` и устаревшая
+`home_clicked` удалены, чтобы не засорять отчёт):
 
 | Название цели | Идентификатор |
 |---|---|
-| Начало обучения | `tutorial_started` |
 | Обучение завершено | `tutorial_finished` |
-| Начало забега | `game_start` |
+| Начало игры | `game_start` |
+| Выбор улучшения | `upgrade_selected` |
 | Достигнута фаза 2 | `phase_2_reached` |
-| Выбрана способность | `upgrade_selected` |
-| Поражение | `game_over` |
-| Перезапуск | `restart` |
-| Забег брошен | `run_abandoned` |
+| Завершение попытки | `game_over` |
+| Повторная попытка | `game_retry` |
 
 ## Проверка
 
@@ -111,16 +99,15 @@ game_start → upgrade_selected → run_abandoned (reason: home / pagehide)
 
 ### Публичная проверка
 
+- Деплой `67e7c5d` прошёл успешно; опубликованный бандл
+  `assets/index-BDGrpksz.js` содержит только итоговые события:
+  `tutorial_finished`, `game_start`, `upgrade_selected`, `phase_2_reached`,
+  `game_over`, `game_retry`. Старых `tutorial_started`, `run_abandoned` и
+  `restart` в бандле нет.
 - Публичная страница открывается, `window.YM_COUNTER_ID = 115271117`,
-  `window.ym` загружен, запросы `mc.yandex.ru/watch/115271117`
-  и `tag.js` уходят в Network; ошибок игры в консоли нет.
-- Деплой `9f694ae` прошёл успешно; опубликованный бандл
-  `assets/index-Bm-_xIBN.js` содержит `tutorial_started`, `run_abandoned`,
-  `offered_ids`, `pagehide` и не содержит `home_clicked`.
-- В Метрике видны 8 целей типа «Целевое событие»:
-  `tutorial_started`, `tutorial_finished`, `game_start`, `phase_2_reached`,
-  `upgrade_selected`, `game_over`, `restart`, `run_abandoned`
-  («Использовано 8 из 200 целей»); старая цель `home_clicked` удалена.
+  `window.ym` загружен, запросы к счётчику уходят в Network; ошибок игры
+  в консоли нет.
+- В Метрике отображается 6 целей («Использовано 6 из 200 целей»).
 - Осталось пройти игровой сценарий на публичной ссылке с `?_ym_debug=2`
   и приложить снимок вкладки Events / отчёта «Конверсии».
 
