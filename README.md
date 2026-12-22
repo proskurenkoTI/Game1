@@ -435,7 +435,7 @@ node node_modules/typescript/bin/tsc --noEmit
 - [`src/analytics.ts`](./src/analytics.ts) — безопасная функция `track()`,
   которая не ломает игру при недоступной Метрике.
 - `index.html` — код счётчика Яндекс Метрики; подключён счётчик
-  `115271117` в `window.YM_COUNTER_ID`.
+  `115279402` в `window.YM_COUNTER_ID`.
 - События (6): `tutorial_finished` (`skipped`, `elapsed_sec`),
   `game_start`, `upgrade_selected` (`offered_ids`), `phase_2_reached`,
   `game_over` (`kills`), `game_retry`. Лишние события и цели не собираются.
