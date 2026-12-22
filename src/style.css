@@ -63,14 +63,19 @@ canvas {
    Портретная ориентация поддерживается без принудительного поворота. */
 @media (max-width: 800px) {
   #app {
+    display: block;
     padding: 0;
   }
 
   #game {
+    position: fixed;
+    top: 0;
+    left: 0;
     width: 100vw;
-    height: var(--game-height, 100vh);
+    height: 100vh;
+    height: 100dvh;
     height: var(--game-height, 100dvh);
-    min-height: 0;
+    min-height: 240px;
     border: 0;
     border-radius: 0;
     box-shadow: none;

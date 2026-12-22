@@ -2,6 +2,29 @@ import './style.css';
 import { createGame, isPortraitLayout } from './game/config';
 import { attachMobileInput } from './game/mobileInput';
 
+/* ── Масштаб при открытии/закрытии клавиатуры ──────────────────────── */
+
+/**
+ * Клавиатура телефона не меняет layout viewport, поэтому canvas остался бы
+ * под клавиатурой. Пишем в CSS-переменную реальную высоту видимой области —
+ * style.css подгоняет #game под неё, а Phaser пересчитывает FIT-масштаб.
+ * Высоту задаём ДО создания игры, чтобы Phaser сразу измерил непустой контейнер.
+ */
+function visibleViewportHeight(): number {
+  const visual = window.visualViewport?.height ?? 0;
+  const raw = visual > 100 ? visual : window.innerHeight;
+  return Math.max(240, Math.round(raw));
+}
+
+function syncViewportHeight(): void {
+  document.documentElement.style.setProperty(
+    '--game-height',
+    `${visibleViewportHeight()}px`,
+  );
+}
+
+syncViewportHeight();
+
 const initialPortrait = isPortraitLayout();
 const game = createGame('game');
 
@@ -14,25 +37,13 @@ requestAnimationFrame(() => {
   if (game.canvas) {
     attachMobileInput(game.canvas, game);
   }
+  game.scale.refresh();
+  // На iOS Safari размеры родительского контейнера иногда стабилизируются чуть позже.
+  setTimeout(() => {
+    syncViewportHeight();
+    game.scale.refresh();
+  }, 300);
 });
-
-/* ── Масштаб при открытии/закрытии клавиатуры ──────────────────────── */
-
-/**
- * Клавиатура телефона не меняет layout viewport, поэтому canvas остался бы
- * под клавиатурой. Пишем в CSS-переменную реальную высоту видимой области —
- * style.css подгоняет #game под неё, а Phaser пересчитывает FIT-масштаб.
- * Всё поле вместе со строкой ввода всегда остаётся над клавиатурой.
- */
-function syncViewportHeight(): void {
-  const visible = window.visualViewport?.height ?? window.innerHeight;
-  document.documentElement.style.setProperty(
-    '--game-height',
-    `${Math.round(visible)}px`,
-  );
-}
-
-syncViewportHeight();
 
 // Дебаунс: анимация клавиатуры идёт ~150 мс, за это время высота нестабильна.
 let resizeTimer: number;
