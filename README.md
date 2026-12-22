@@ -436,9 +436,13 @@ node node_modules/typescript/bin/tsc --noEmit
   которая не ломает игру при недоступной Метрике.
 - `index.html` — код счётчика Яндекс Метрики; подключён счётчик
   `115271117` в `window.YM_COUNTER_ID`.
-- События: `tutorial_finished`, `game_start`, `phase_2_reached`,
-  `upgrade_selected`, `game_over`, `restart`, `home_clicked`.
-- В Метрике созданы все 7 целей типа «Целевое событие» с точными ID.
+- События: `tutorial_started` (`source`), `tutorial_finished` (`skipped`,
+  `elapsed_sec`), `game_start` (`source`), `phase_2_reached`,
+  `upgrade_selected` (`offered_ids`), `game_over` (`kills`), `restart`,
+  `run_abandoned` (`reason: home / pagehide`); `home_clicked` заменён на
+  `run_abandoned`.
+- В Метрике созданы все 8 целей типа «Целевое событие» с точными ID;
+  старая цель `home_clicked` удалена.
 - Что осталось: пройти игровой сценарий на публичной ссылке с `?_ym_debug=2`,
   приложить снимок отчёта, пригласить тестировщиков и заполнить два числа
   в `ANALYTICS_PLAN.md`.

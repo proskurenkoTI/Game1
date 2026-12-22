@@ -132,11 +132,13 @@
 - Добавлен `src/analytics.ts`: безопасная функция `track()` и генерация `run_id`.
 - Создан счётчик Яндекс Метрики `115271117` для
   https://proskurenkoti.github.io/Game1/; номер вписан в `index.html`.
-- В Метрике созданы 7 целей типа «Целевое событие»: `tutorial_finished`,
-  `game_start`, `phase_2_reached`, `upgrade_selected`, `game_over`, `restart`,
-  `home_clicked`.
-- В `GameScene` подключены события: `tutorial_finished`, `game_start`,
-  `phase_2_reached`, `upgrade_selected`, `game_over`, `restart`, `home_clicked`.
+- В Метрике созданы 8 целей типа «Целевое событие»: `tutorial_started`,
+  `tutorial_finished`, `game_start`, `phase_2_reached`, `upgrade_selected`,
+  `game_over`, `restart`, `run_abandoned` (устаревшая `home_clicked` удалена).
+- В `GameScene` подключены события: `tutorial_started` (`source`),
+  `tutorial_finished` (`skipped`, `elapsed_sec`), `game_start` (`source`),
+  `phase_2_reached`, `upgrade_selected` (`offered_ids`), `game_over` (`kills`),
+  `restart`, `run_abandoned` (`reason: home / pagehide`).
 - Создан `ANALYTICS_PLAN.md`: вопросы, карта событий, параметры, ожидаемый
   порядок, настройка целей и проверка.
 - Публичная страница инициализирует счётчик и отправляет запросы в Метрику;
