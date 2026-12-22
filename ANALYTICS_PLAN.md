@@ -113,8 +113,14 @@ game_start → upgrade_selected → run_abandoned (reason: home / pagehide)
 
 - Публичная страница открывается, `window.YM_COUNTER_ID = 115271117`,
   `window.ym` загружен, запросы `mc.yandex.ru/watch/115271117`
-  и `tag.js` уходят в Network.
-- Цели созданы и видны в Метрике («Использовано 8 из 200 целей»).
+  и `tag.js` уходят в Network; ошибок игры в консоли нет.
+- Деплой `9f694ae` прошёл успешно; опубликованный бандл
+  `assets/index-Bm-_xIBN.js` содержит `tutorial_started`, `run_abandoned`,
+  `offered_ids`, `pagehide` и не содержит `home_clicked`.
+- В Метрике видны 8 целей типа «Целевое событие»:
+  `tutorial_started`, `tutorial_finished`, `game_start`, `phase_2_reached`,
+  `upgrade_selected`, `game_over`, `restart`, `run_abandoned`
+  («Использовано 8 из 200 целей»); старая цель `home_clicked` удалена.
 - Осталось пройти игровой сценарий на публичной ссылке с `?_ym_debug=2`
   и приложить снимок вкладки Events / отчёта «Конверсии».
 
