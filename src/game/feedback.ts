@@ -5,8 +5,10 @@ import Phaser from 'phaser';
 import { TEXT_COLORS, uiText } from './theme';
 
 const FLOATING_DEPTH = 30;
-const FLOATING_RISE = 50;
-const FLOATING_DURATION = 700;
+const FLOATING_RISE = 42;
+const FLOATING_DURATION = 1500;
+const FLOATING_FADE_DELAY = 900;
+const FLOATING_FADE_DURATION = 600;
 
 const BANNER_DEPTH = 10;
 const BANNER_RISE = 40;
@@ -65,8 +67,14 @@ export class Feedback {
     this.scene.tweens.add({
       targets: label,
       y: y - FLOATING_RISE,
-      alpha: 0,
       duration: FLOATING_DURATION,
+      ease: 'Sine.easeOut',
+    });
+    this.scene.tweens.add({
+      targets: label,
+      alpha: 0,
+      delay: FLOATING_FADE_DELAY,
+      duration: FLOATING_FADE_DURATION,
       onComplete: () => label.destroy(),
     });
   }
@@ -120,42 +128,47 @@ export class Feedback {
     });
   }
 
-  /** Крупный баннер события: появляется по центру примерно на секунду. */
+  /** Крупный баннер события: тёмная панель по центру, держится дольше. */
   eventBanner(title: string, description: string): void {
     const { width, height } = this.scene.scale;
     const centerY = height / 2;
+    const portrait = height > width;
+    const panelWidth = Math.min(width - 48, portrait ? 460 : 640);
+    const panelHeight = portrait ? 150 : 136;
+
     const container = this.scene.add.container(width / 2, centerY).setDepth(35);
+    const background = this.scene.add
+      .rectangle(0, 0, panelWidth, panelHeight, 0x2b3a1a, 0.9)
+      .setStrokeStyle(3, 0xffe9b8, 0.9);
 
     const titleText = this.scene.add
-      .text(0, -18, title.toUpperCase(), uiText('58px', TEXT_COLORS.onField, true))
+      .text(0, -22, title.toUpperCase(), uiText(portrait ? '40px' : '52px', '#fff8dc', true))
       .setOrigin(0.5)
-      .setStroke('#2b3a1a', 7)
-      .setScale(0.72)
-      .setAlpha(0);
+      .setStroke('#1f2a12', 5);
 
     const descriptionText = this.scene.add
-      .text(0, 44, description, uiText('20px', TEXT_COLORS.onField))
+      .text(0, portrait ? 42 : 38, description, uiText(portrait ? '18px' : '22px', '#ffe9b8'))
       .setOrigin(0.5)
-      .setStroke('#2b3a1a', 5)
-      .setScale(0.9)
-      .setAlpha(0);
+      .setAlign('center')
+      .setWordWrapWidth(panelWidth - 40);
 
-    container.add([titleText, descriptionText]);
+    container.add([background, titleText, descriptionText]);
+    container.setAlpha(0).setScale(0.9);
 
     this.scene.tweens.add({
-      targets: [titleText, descriptionText],
+      targets: container,
       alpha: 1,
       scale: 1,
-      duration: 180,
+      duration: 200,
       ease: 'Back.easeOut',
     });
 
     this.scene.tweens.add({
-      targets: [titleText, descriptionText],
+      targets: container,
       alpha: 0,
-      scale: 1.08,
-      delay: 820,
-      duration: 220,
+      scale: 1.04,
+      delay: 2400,
+      duration: 300,
       onComplete: () => container.destroy(),
     });
 

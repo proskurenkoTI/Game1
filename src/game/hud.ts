@@ -170,10 +170,10 @@ export class Hud {
         rightX,
         RIGHT_TEXT_Y[6],
         'Событие: обычная волна',
-        uiText('14px', TEXT_COLORS.onField),
+        uiText('17px', TEXT_COLORS.accent, true),
       )
       .setOrigin(1, 0)
-      .setStroke('#1f2a12', 3)
+      .setStroke('#1f2a12', 4)
       .setDepth(HUD_DEPTH);
 
     // ── Подсказки ───────────────────────────────────────────────────

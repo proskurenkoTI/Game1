@@ -36,11 +36,14 @@ syncViewportHeight();
 
 // Дебаунс: анимация клавиатуры идёт ~150 мс, за это время высота нестабильна.
 let resizeTimer: number;
-window.visualViewport?.addEventListener('resize', () => {
+function refreshAfterResize(): void {
   syncViewportHeight();
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => game.scale.refresh(), 150);
-});
+}
+window.visualViewport?.addEventListener('resize', refreshAfterResize);
+window.visualViewport?.addEventListener('scroll', syncViewportHeight);
+window.addEventListener('resize', refreshAfterResize);
 
 // Поворот устройства: логический размер сцены выбирается при запуске,
 // поэтому при смене ориентации перезагружаем страницу с нужным layout.

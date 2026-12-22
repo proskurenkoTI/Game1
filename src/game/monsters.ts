@@ -347,6 +347,30 @@ function makeBossWords(blocked: string[], count: number): string[] {
 const MIN_SPAWN_X = 80;
 const MIN_SPAWN_SPACING = 150;
 
+/** Прыгун выбирает новую точку подальше от других монстров. */
+function pickJumperTarget(width: number, self: Monster, others: Monster[]): number {
+  const minX = Math.min(MIN_SPAWN_X, width / 4);
+  const maxX = width - minX;
+  const neighbours = others.filter((monster) => monster !== self);
+  if (neighbours.length === 0) return Phaser.Math.Between(minX, maxX);
+
+  let bestX = Phaser.Math.Between(minX, maxX);
+  let bestDistance = -1;
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    const candidate = Phaser.Math.Between(minX, maxX);
+    const nearest = neighbours.reduce(
+      (min, monster) => Math.min(min, Math.abs(monster.x - candidate)),
+      Number.POSITIVE_INFINITY,
+    );
+    if (nearest > bestDistance) {
+      bestDistance = nearest;
+      bestX = candidate;
+    }
+    if (nearest >= 160) break;
+  }
+  return bestX;
+}
+
 /** Выбирает место для нового монстра подальше от уже летящих. */
 function pickSpawnX(width: number, alive: Monster[]): number {
   const minX = Math.min(MIN_SPAWN_X, width / 4);
@@ -411,8 +435,9 @@ export function createMonster(
     .setStroke('#1f2a12', 5);
   // Значок «меня прикрывает щит», скрыт, пока щит жив.
   const shieldBadge = scene.add
-    .text(0, 30, 'S', uiText('12px', TEXT_COLORS.accent, true))
+    .text(0, 28, 'ЩИТ', uiText('11px', TEXT_COLORS.accent, true))
     .setOrigin(0.5)
+    .setStroke('#1f2a12', 3)
     .setVisible(false);
   container.add([avatar.container, wordText, shieldBadge]);
 
@@ -543,7 +568,12 @@ export function demoteShield(monster: Monster): void {
 }
 
 /** Шаг монстра вниз за delta миллисекунд. true — монстр дошёл до базы. */
-export function stepMonster(monster: Monster, delta: number, baseY: number): boolean {
+export function stepMonster(
+  monster: Monster,
+  delta: number,
+  baseY: number,
+  others: Monster[] = [],
+): boolean {
   monster.y += (monster.speed * delta) / 1000;
   monster.container.y = monster.y;
 
@@ -551,7 +581,7 @@ export function stepMonster(monster: Monster, delta: number, baseY: number): boo
     monster.jumpTimer -= delta;
     if (monster.jumpTimer <= 0) {
       const { width } = monster.container.scene.scale;
-      monster.targetX = Phaser.Math.Between(80, width - 80);
+      monster.targetX = pickJumperTarget(width, monster, others);
       monster.jumpTimer = JUMP_INTERVAL_MS;
     }
     // Плавный уход в сторону: прыжок читается глазом, но не teleport-скачок.

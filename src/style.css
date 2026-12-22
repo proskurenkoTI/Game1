@@ -81,10 +81,13 @@ canvas {
    встроенной клавиатуры на телефоне (см. mobileInput.ts) */
 #keyboard-capture {
   position: fixed;
-  top: -1000px;
-  left: -1000px;
+  bottom: 0;
+  left: 0;
   width: 1px;
   height: 1px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
   opacity: 0;
   pointer-events: none;
 }

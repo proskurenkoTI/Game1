@@ -49,6 +49,16 @@ function emitToPhaser(game: Phaser.Game, event: KeyboardEvent): void {
   }
 }
 
+/**
+ * Открыть встроенную клавиатуру в игровых сценах.
+ * Вызывается из GameScene при старте; на десктопе ничего не делает.
+ */
+export function focusMobileKeyboard(): void {
+  if (!isTouchDevice) return;
+  const input = document.getElementById('keyboard-capture') as HTMLInputElement | null;
+  input?.focus();
+}
+
 /* ── Основной API ────────────────────────────────────────────────── */
 
 /**
@@ -135,14 +145,14 @@ export function attachMobileInput(
   input.addEventListener('keydown', onKeyDown);
   input.addEventListener('compositionend', onCompositionEnd);
 
-  // Фокус на canvas — открывает клавиатуру при нажатии
+  // Фокус на canvas — открывает клавиатуру только в сценах, где нужно печатать.
   const onFocusCanvas = () => {
-    input.focus();
+    const typingScene = game.scene
+      .getScenes(true)
+      .some((scene) => scene.scene.key === 'GameScene' || scene.scene.key === 'AlphabetScene');
+    if (typingScene) input.focus();
   };
   canvas.addEventListener('pointerdown', onFocusCanvas);
-
-  // Открываем клавиатуру сразу при старте сцены
-  input.focus();
 
   // ── Очистка ─────────────────────────────────────────────────────
   return () => {

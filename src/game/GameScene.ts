@@ -65,6 +65,7 @@ import { getWaveEvent, type WaveEvent } from './defenseEvents';
 import { getDailyChallenge, recordDailyRun } from './dailyChallenge';
 import { getNextAchievement, recordDefenseRun } from './defenseStats';
 import { PauseScreen } from './pauseScreen';
+import { focusMobileKeyboard } from './mobileInput';
 import { hasSeenTutorial, markTutorialSeen } from './tutorialProgress';
 import { TRAINING_MONSTER_SPEED, TRAINING_STEPS, TRAINING_TRAP_SPEED } from './training';
 import { WaveRunner } from './waves';
@@ -192,6 +193,7 @@ export class GameScene extends Phaser.Scene {
     this.baseStage = createBase(this, this.baseY);
     this.updateBaseVisual();
     this.setupInput();
+    focusMobileKeyboard();
     if (this.skipIntro) {
       this.startGame();
     } else if (this.training || !hasSeenTutorial()) {
@@ -295,24 +297,34 @@ export class GameScene extends Phaser.Scene {
       ? TRAINING_TRAP_SPEED
       : step.speed ?? TRAINING_MONSTER_SPEED;
     const { width } = this.scale;
-
-    for (let i = 0; i < count; i += 1) {
-      const monster = createMonster(this, config, this.monsters, step.kind);
+    const placeMonster = (monster: Monster, index: number, total: number): void => {
       monster.speed = speed;
       monster.y = spawnY;
       monster.container.y = spawnY;
-      // На парных шагах разводим монстров по разным сторонам,
-      // чтобы их слова не перекрывались.
-      if (count > 1) {
-        const x = width * (0.32 + (0.36 * i) / (count - 1));
+      if (total > 1) {
+        const x = width * (0.32 + (0.36 * index) / (total - 1));
         monster.x = x;
         monster.targetX = x;
         monster.container.x = x;
       }
-      if (monster.kind === 'bomb') {
-        this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
+    };
+
+    if (step.kind === 'shield') {
+      const target = createMonster(this, config, this.monsters, 'normal');
+      const shield = createMonster(this, config, [...this.monsters, target], 'shield');
+      placeMonster(target, 0, 2);
+      placeMonster(shield, 1, 2);
+      attachShield(shield, [target]);
+      this.monsters.push(target, shield);
+    } else {
+      for (let i = 0; i < count; i += 1) {
+        const monster = createMonster(this, config, this.monsters, step.kind);
+        placeMonster(monster, i, count);
+        if (monster.kind === 'bomb') {
+          this.feedback.bombWarning(monster.x, monster.y, BOMB_RADIUS);
+        }
+        this.monsters.push(monster);
       }
-      this.monsters.push(monster);
     }
     this.hud.update(this.takeSnapshot());
   }
@@ -638,7 +650,7 @@ export class GameScene extends Phaser.Scene {
   private stepMonsters(delta: number): void {
     const reached: Monster[] = [];
     for (const m of this.monsters) {
-      stepMonster(m, delta, this.baseY);
+      stepMonster(m, delta, this.baseY, this.monsters);
       if (m.y >= this.baseY) reached.push(m);
     }
     for (const m of reached) this.monsterReachedBase(m);

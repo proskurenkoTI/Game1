@@ -78,7 +78,7 @@ export class BonusScreen {
       .text(
         centerX,
         hintY,
-        'Выбери одно улучшение.\nПовторный выбор усиливает способность.',
+        'Способность остаётся до конца забега.\nПовторный выбор повышает её уровень до 5.',
         uiText('16px', TEXT_COLORS.subtitle),
       )
       .setOrigin(0.5)
