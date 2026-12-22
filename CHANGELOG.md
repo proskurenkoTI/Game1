@@ -132,8 +132,8 @@
 - Добавлен `src/analytics.ts`: безопасная функция `track()` и генерация `run_id`.
 - Создан счётчик Яндекс Метрики `115279402` для
   https://proskurenkoti.github.io/Game1/; номер вписан в `index.html`.
-  Предыдущий счётчик `115271117` с тестовым визитом переименован в архив
-  и не используется.
+  Предыдущий счётчик `115271117` с тестовыми данными удалён
+  (находится во вкладке «Удаленные»).
 - В Метрике созданы 6 целей типа «Целевое событие»: `tutorial_finished`,
   `game_start`, `upgrade_selected`, `phase_2_reached`, `game_over`,
   `game_retry` (лишние `tutorial_started`, `restart`, `run_abandoned` и
