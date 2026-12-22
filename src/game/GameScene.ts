@@ -113,11 +113,8 @@ export class GameScene extends Phaser.Scene {
   private bossKills = 0;
   private runStartedAt = 0;
   private runId = '';
-  private startSource: 'menu' | 'restart' = 'menu';
-  private tutorialSource: 'first' | 'menu' = 'first';
   private trainingStartedAt = 0;
   private offeredBonusIds: string[] = [];
-  private runAbandonTracked = false;
   /** Текущая фаза забега: 1 — разогрев, 2 — повышенное давление. */
   private phase: RunPhase = 1;
   private waveEvent: WaveEvent | null = null;
@@ -153,7 +150,6 @@ export class GameScene extends Phaser.Scene {
     skipIntro?: boolean;
     training?: boolean;
     runId?: string;
-    source?: 'menu' | 'restart';
   }): void {
     this.monsters = [];
     this.lives = START_LIVES;
@@ -163,11 +159,8 @@ export class GameScene extends Phaser.Scene {
     this.skipIntro = data?.skipIntro === true;
     this.training = data?.training === true;
     this.runId = data?.runId ?? '';
-    this.startSource = data?.source === 'restart' ? 'restart' : 'menu';
-    this.tutorialSource = data?.training === true ? 'menu' : 'first';
     this.trainingStartedAt = 0;
     this.offeredBonusIds = [];
-    this.runAbandonTracked = false;
     this.trainingStepIndex = 0;
     this.trainingRemaining = 0;
     this.trainingFinished = false;
@@ -209,11 +202,6 @@ export class GameScene extends Phaser.Scene {
     this.updateBaseVisual();
     this.setupInput();
     focusMobileKeyboard();
-    const onPageHide = () => this.trackAbandonment('pagehide');
-    window.addEventListener('pagehide', onPageHide);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      window.removeEventListener('pagehide', onPageHide);
-    });
     if (this.skipIntro) {
       this.startGame();
     } else if (this.training || !hasSeenTutorial()) {
@@ -287,7 +275,6 @@ export class GameScene extends Phaser.Scene {
     this.runStartedAt = 0;
     this.runId = createRunId();
     this.trainingStartedAt = this.time.now;
-    track('tutorial_started', { run_id: this.runId, source: this.tutorialSource });
     this.spawnTrainingStep();
   }
 
@@ -500,25 +487,9 @@ export class GameScene extends Phaser.Scene {
   private startGame(): void {
     this.waitingForStart = false;
     this.runStartedAt = this.time.now;
-    const source = this.startSource === 'restart' ? 'restart' : this.runId ? 'tutorial' : 'menu';
     if (!this.runId) this.runId = createRunId();
-    track('game_start', { run_id: this.runId, source });
+    track('game_start', { run_id: this.runId });
     this.startWave(1);
-  }
-
-  /** Событие брошенного забега: выход в меню или закрытие вкладки. */
-  private trackAbandonment(reason: 'home' | 'pagehide'): void {
-    if (this.training || this.gameOver || this.runStartedAt <= 0) return;
-    if (this.runAbandonTracked) return;
-    this.runAbandonTracked = true;
-    track('run_abandoned', {
-      run_id: this.runId,
-      score: this.scoreKeeper.score,
-      wave: this.waveRunner.wave,
-      phase: this.phase,
-      duration_sec: this.elapsedSeconds(),
-      reason,
-    });
   }
 
   private elapsedSeconds(): number {
@@ -1044,18 +1015,17 @@ export class GameScene extends Phaser.Scene {
 
   /** Полный сброс партии: вызывается кнопкой «Ещё» на экране итогов. */
   private resetAndRestart(): void {
-    track('restart', {
+    track('game_retry', {
       run_id: this.runId,
       score: this.scoreKeeper.score,
       wave: this.waveRunner.wave,
       phase: this.phase,
     });
-    this.scene.restart({ skipIntro: true, source: 'restart' });
+    this.scene.restart({ skipIntro: true });
   }
 
   /** Возврат в главное меню кнопкой «Домой» на HUD. */
   private goToMenu(): void {
-    this.trackAbandonment('home');
     this.scene.start('MenuScene');
   }
 
